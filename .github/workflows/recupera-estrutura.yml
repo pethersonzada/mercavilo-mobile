@@ -34,7 +34,7 @@ jobs:
           node-version: 22
       - name: Gerar lockfile e instalar dependências
         run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm install --save-dev --save-exact react-dom@19.3.0 --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --no-audit --no-fund
       - name: Formatar, testar e empacotar JS
         run: |
