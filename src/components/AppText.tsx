@@ -9,11 +9,18 @@ type Props = {
   variant?: TextVariant;
   muted?: boolean;
   style?: TextStyle;
+  testID?: string;
 };
 
-export function AppText({ children, variant = 'body', muted = false, style }: Props) {
+export function AppText({ children, variant = 'body', muted = false, style, testID }: Props) {
   return (
-    <Text style={[styles.base, styles[variant], muted && styles.muted, style]}>{children}</Text>
+    <Text
+      testID={testID}
+      accessibilityRole={variant === 'title' || variant === 'subtitle' ? 'header' : undefined}
+      style={[styles.base, styles[variant], muted && styles.muted, style]}
+    >
+      {children}
+    </Text>
   );
 }
 

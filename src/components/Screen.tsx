@@ -3,13 +3,14 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing } from '../theme/tokens';
 
-type Props = { children: ReactNode };
+type Props = { children: ReactNode; testID?: string };
 
-export function Screen({ children }: Props) {
+export function Screen({ children, testID }: Props) {
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <SafeAreaView testID={testID} style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
@@ -26,6 +27,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: 'center',
     padding: spacing.lg,
+    paddingBottom: spacing.xl,
     gap: spacing.md,
   },
 });

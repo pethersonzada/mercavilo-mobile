@@ -10,15 +10,40 @@ const statusLabels: Record<ConnectionStatus, string> = {
   indisponivel: 'Indisponível',
 };
 
+const statusColors: Record<ConnectionStatus, string> = {
+  verificando: colors.muted,
+  disponivel: colors.primary,
+  indisponivel: colors.danger,
+};
+
+function StatusRow({ label, status }: { label: string; status: ConnectionStatus }) {
+  return (
+    <View style={styles.row}>
+      <View
+        accessible={false}
+        style={[styles.indicator, { backgroundColor: statusColors[status] }]}
+      />
+      <AppText>
+        {label}: {statusLabels[status]}
+      </AppText>
+    </View>
+  );
+}
+
 export function InfrastructureStatus({ backend, sqlite }: Props) {
   return (
-    <View style={styles.panel}>
+    <View style={styles.panel} accessibilityLiveRegion="polite" testID="infrastructure-status">
       <AppText variant="subtitle">Estado do ambiente</AppText>
-      <AppText>Banco no aparelho: {statusLabels[sqlite]}</AppText>
-      <AppText>Backend local: {statusLabels[backend]}</AppText>
+      <StatusRow label="Banco no aparelho" status={sqlite} />
+      <StatusRow label="Backend local" status={backend} />
       {backend === 'indisponivel' && (
         <AppText muted variant="caption">
           O aplicativo continua disponível sem conexão com a API.
+        </AppText>
+      )}
+      {sqlite === 'indisponivel' && (
+        <AppText muted variant="caption">
+          Não foi possível acessar o banco local. Tente verificar novamente em Configurações.
         </AppText>
       )}
     </View>
@@ -32,4 +57,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
     gap: spacing.sm,
   },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  indicator: { width: 10, height: 10, borderRadius: 5 },
 });

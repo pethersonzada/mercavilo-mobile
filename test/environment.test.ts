@@ -10,4 +10,10 @@ describe('configuração local', () => {
     expect(isApiUrlValid('')).toBe(false);
     expect(isApiUrlValid('file:///etc/passwd')).toBe(false);
   });
+
+  it('impede credenciais e parâmetros sensíveis na URL da API', () => {
+    expect(isApiUrlValid('http://usuario:senha@10.0.2.2:3000')).toBe(false);
+    expect(isApiUrlValid('https://example.test?token=segredo')).toBe(false);
+    expect(isApiUrlValid('https://example.test/#chave')).toBe(false);
+  });
 });
