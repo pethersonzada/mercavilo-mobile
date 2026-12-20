@@ -9,12 +9,12 @@ Node.js 22 LTS (npm 10+), Expo SDK 58 (linha estável), React 19.3, React Native
 ## Configuração
 
 ```bash
-npm ci                   # quando package-lock.json estiver versionado
+npm ci                   # instala pelo package-lock.json versionado
 cp .env.example .env
 npm start
 ```
 
-Em máquina com acesso ao registro npm, para gerar o lockfile ainda pendente, rode uma única vez `npm install`, revise e versione `package-lock.json`. Em seguida, use `npm ci` em novas instalações e no CI.
+O `package-lock.json` está versionado. Use `npm ci` em novas instalações e no CI. Execute `npm install` apenas ao modificar as dependências e revise o diff.
 
 Configure `EXPO_PUBLIC_API_URL` com uma URL realmente acessível pelo dispositivo:
 
@@ -69,6 +69,7 @@ npm run format:check
 npm run typecheck
 npm test
 npm run expo:check
+npx expo export --platform android --output-dir dist/export
 ```
 
 Testes SQLite com mock **não comprovam** funcionamento em Android/iOS: a verificação real acontece no dispositivo durante a inicialização do app, e precisa ser observada manualmente. Testes HTTP com mock não comprovam integração real com o NestJS; consulte o estado do backend no aplicativo após iniciá-lo.
