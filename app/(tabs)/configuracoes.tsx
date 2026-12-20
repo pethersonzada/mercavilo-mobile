@@ -1,0 +1,22 @@
+import { AppText } from '../../src/components/AppText';
+import { InfrastructureStatus } from '../../src/components/InfrastructureStatus';
+import { PrimaryButton } from '../../src/components/PrimaryButton';
+import { Screen } from '../../src/components/Screen';
+import { environment } from '../../src/config/environment';
+import { useInfrastructureStatus } from '../../src/features/connectivity/useInfrastructureStatus';
+
+export default function SettingsScreen() {
+  const { backend, sqlite, retry } = useInfrastructureStatus();
+  return (
+    <Screen>
+      <AppText variant="title">Configurações</AppText>
+      <AppText muted>Ambiente de desenvolvimento local</AppText>
+      <InfrastructureStatus backend={backend} sqlite={sqlite} />
+      <AppText variant="caption" muted>
+        API configurada: {environment.apiUrl || 'Não configurada'}
+      </AppText>
+      <PrimaryButton title="Verificar novamente" onPress={retry} />
+      <AppText muted variant="caption">Nenhuma configuração de conta está disponível nesta etapa.</AppText>
+    </Screen>
+  );
+}
