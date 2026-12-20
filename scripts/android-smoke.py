@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Verifica APK, telas, SQLite e HTTP real no emulador, sem mocks."""
+import os
 import re
+import signal
+import socket
 import subprocess
 import time
 from pathlib import Path
@@ -60,6 +63,17 @@ def tap_tab(label: str, test_id: str) -> None:
     adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
     print(f"ABRIU ABA: {label}", flush=True)
 
+def tap_button(label: str) -> None:
+    selected = next((n for n in nodes() if n.get("text") == label or n.get("content-desc") == label), None)
+    if selected is None:
+        raise AssertionError(f"Botão não encontrado: {label}")
+    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", selected["bounds"])
+    if match is None:
+        raise AssertionError(f"Limites inválidos do botão: {label}")
+    x1, y1, x2, y2 = [int(v) for v in match.groups()]
+    adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+
+
 def main() -> None:
     print("Instalando APK Android compilado pelo Gradle", flush=True)
     adb("install", "-r", "apk/app-debug.apk", timeout=150)
@@ -80,7 +94,43 @@ def main() -> None:
         tap_tab(label, test_id)
         wait_for(expected, limit=25)
         screenshot(picture)
-    print("APROVADO: APK, inicialização, SQLite nativo, HTTP NestJS e cinco abas", flush=True)
+    # Desliga o NestJS para comprovar a navegação sem API real.
+    pid = int(Path("backend.pid").read_text().strip())
+    os.kill(pid, signal.SIGTERM)
+    for _ in range(30):
+        try:
+            with socket.create_connection(("127.0.0.1", 3000), timeout=1):
+                time.sleep(0.5)
+        except OSError:
+            break
+    else:
+        raise AssertionError("NestJS ainda responde após desligamento")
+
+    tap_tab("Ajustes", "tab-configuracoes")
+    wait_for("Configurações", limit=30)
+    tap_button("Verificar novamente")
+    wait_for("Backend local: Indisponível", limit=45)
+    wait_for("Banco no aparelho: Disponível", limit=30)
+    screenshot("api-desligada")
+    for label, test_id, expected in (
+        ("Listas", "tab-listas", "Listas em preparação"),
+        ("Catálogo", "tab-catalogo", "Catálogo em preparação"),
+        ("Início", "tab-inicio", "Mercavilo"),
+    ):
+        tap_tab(label, test_id)
+        wait_for(expected, limit=30)
+    screenshot("navegacao-offline")
+    print("APROVADO: APK, SQLite nativo, HTTP NestJS, cinco abas e navegação offline", flush=True)
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:
+        try:
+            screenshot("estado-final")
+            (ARTIFACTS / "logcat-final.txt").write_text(
+                adb("logcat", "-d", "-v", "time", "-t", "2500", timeout=90),
+                encoding="utf-8",
+            )
+        except Exception as error:
+            print("Falha na coleta das evidências:", error, flush=True)

@@ -56,6 +56,7 @@ jobs:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
       EXPO_PUBLIC_API_URL: http://10.0.2.2:3000
+      ANDROID_I_WANT_MY_TCG: 'yes'
       NODE_ENV: test
       HOST: 0.0.0.0
       PORT: 3000
@@ -94,7 +95,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          (cd backend && npm run start > ../backend.log 2>&1) &
+          pushd backend
+          node dist/main.js > ../backend.log 2>&1 &
+          echo $! > ../backend.pid
+          popd
           for attempt in $(seq 1 50); do
             if curl -fsS --max-time 2 http://127.0.0.1:3000/health | grep -q '"status":"ok"'; then
               break
@@ -103,6 +107,15 @@ jobs:
           done
           curl -fsS --max-time 5 http://127.0.0.1:3000/health
           npx expo start --localhost --port 8081 > metro.log 2>&1 &
+      - name: Configurar acesso à virtualização KVM
+        shell: bash
+        run: |
+          if [ -e /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm
+            ls -l /dev/kvm
+          else
+            echo "KVM ausente. Usando fallback de emulação por software."
+          fi
       - name: Instalar APK e validar a interface Android, SQLite e HTTP
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -110,6 +123,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
+          emulator-boot-timeout: 900
           script: python3 scripts/android-smoke.py
       - name: Guardar evidências do emulador
         if: always()
