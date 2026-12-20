@@ -12,14 +12,8 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{ title: 'Início', tabBarButtonTestID: 'tab-inicio' }}
-      />
-      <Tabs.Screen
-        name="listas"
-        options={{ title: 'Listas', tabBarButtonTestID: 'tab-listas' }}
-      />
+      <Tabs.Screen name="index" options={{ title: 'Início', tabBarButtonTestID: 'tab-inicio' }} />
+      <Tabs.Screen name="listas" options={{ title: 'Listas', tabBarButtonTestID: 'tab-listas' }} />
       <Tabs.Screen
         name="catalogo"
         options={{ title: 'Catálogo', tabBarButtonTestID: 'tab-catalogo' }}
