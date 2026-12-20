@@ -1,4 +1,4 @@
-import { isApiUrlValid } from '../src/config/environment';
+import { getApiAddressLabel, isApiUrlValid } from '../src/config/environment';
 
 describe('configuração local', () => {
   it('aceita URLs HTTP e HTTPS válidas', () => {
@@ -15,5 +15,10 @@ describe('configuração local', () => {
     expect(isApiUrlValid('http://usuario:senha@10.0.2.2:3000')).toBe(false);
     expect(isApiUrlValid('https://example.test?token=segredo')).toBe(false);
     expect(isApiUrlValid('https://example.test/#chave')).toBe(false);
+  });
+  it('não mostra credenciais no painel de configuração', () => {
+    expect(getApiAddressLabel('http://usuario:senha@10.0.2.2:3000')).toBe('Inválida');
+    expect(getApiAddressLabel('http://10.0.2.2:3000')).toBe('10.0.2.2:3000');
+    expect(getApiAddressLabel('')).toBe('Não configurada');
   });
 });

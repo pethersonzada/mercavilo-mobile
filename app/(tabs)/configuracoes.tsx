@@ -2,7 +2,7 @@ import { AppText } from '../../src/components/AppText';
 import { InfrastructureStatus } from '../../src/components/InfrastructureStatus';
 import { PrimaryButton } from '../../src/components/PrimaryButton';
 import { Screen } from '../../src/components/Screen';
-import { environment } from '../../src/config/environment';
+import { environment, getApiAddressLabel } from '../../src/config/environment';
 import { useInfrastructureStatus } from '../../src/features/connectivity/useInfrastructureStatus';
 
 export default function SettingsScreen() {
@@ -13,7 +13,7 @@ export default function SettingsScreen() {
       <AppText muted>Ambiente de desenvolvimento local</AppText>
       <InfrastructureStatus backend={backend} sqlite={sqlite} />
       <AppText variant="caption" muted>
-        API configurada: {environment.apiUrl || 'Não configurada'}
+        API configurada: {getApiAddressLabel(environment.apiUrl)}
       </AppText>
       <PrimaryButton title="Verificar novamente" onPress={retry} />
       <AppText muted variant="caption">

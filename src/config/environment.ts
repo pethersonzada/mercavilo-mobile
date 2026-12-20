@@ -21,3 +21,9 @@ export function isApiUrlValid(url: string): boolean {
     return false;
   }
 }
+
+export function getApiAddressLabel(url: string): string {
+  if (!url) return 'Não configurada';
+  if (!isApiUrlValid(url)) return 'Inválida';
+  return new URL(url).host;
+}
