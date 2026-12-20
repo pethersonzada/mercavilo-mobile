@@ -99,6 +99,8 @@ adb reverse tcp:8081 tcp:8081
 npm start -- --localhost --port 8081
 ```
 
+O APK produzido pelo CI usa apenas a ABI **x86_64** para teste no emulador. Para compilar um APK local compatível com outras arquiteturas, execute o comando Gradle acima sem `-PreactNativeArchitectures`.
+
 O APK **debug** precisa do servidor Metro acessível pela porta 8081 para carregar o JavaScript. Em uma máquina Linux/Windows com Android Emulator, `10.0.2.2` é o endereço do host visto pelo emulador. Para testar `GET /health`, configure `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000` no `.env`, inicie o NestJS local e reinstale/reinicie o aplicativo conforme necessário. Se não houver conexão, a navegação deve continuar funcionando e o status será exibido como indisponível.
 
 O workflow `.github/workflows/android-native.yml` prepara o Android, monta um APK via Gradle, publica o APK como artefato temporário e executa `scripts/android-smoke.py` no emulador. O teste do emulador só é considerado aprovado se ele instalar e abrir o APK, navegar pelas cinco abas, mostrar `Banco no aparelho: Disponível` após a consulta SQLite nativa e `Backend local: Disponível` após consultar um NestJS real. A exportação do Metro não equivale a essas verificações.

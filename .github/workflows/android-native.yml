@@ -39,7 +39,7 @@ jobs:
         run: npx expo prebuild --platform android --no-install --non-interactive
       - name: Compilar APK debug com Gradle
         working-directory: android
-        run: ./gradlew :app:assembleDebug --no-daemon --max-workers=2
+        run: ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
       - name: Publicar APK de teste como artefato do CI
         uses: actions/upload-artifact@v4
         with:
