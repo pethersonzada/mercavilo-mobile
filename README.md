@@ -84,25 +84,22 @@ Testes SQLite com mock **não comprovam** funcionamento em Android/iOS: a verifi
 
 ## Aplicativo Android nativo: compilar e instalar
 
-O projeto usa **React Native e módulos Android nativos**, com navegação Expo Router e SQLite por `expo-sqlite`. Não existe interface WebView ou site empacotado. A execução Android gera o código Kotlin/Java de infraestrutura automaticamente com Expo Prebuild, sem reescrever a interface em outra linguagem.
+O aplicativo usa **React Native nativo**, Expo Router e SQLite local. O CI compila um **APK de teste com JavaScript incorporado**, sem depender do servidor Metro para abrir ou navegar. A aplicação mantém a mesma implementação React Native usada pelo Expo durante o desenvolvimento.
 
-**Pré-requisitos adicionais:** Android SDK, JDK 17, Android Emulator ou dispositivo com depuração USB e `adb` no PATH. É possível construir um APK de desenvolvimento sem EAS remoto:
+Pré-requisitos: Node.js 22, npm, Java 17, Android SDK, Gradle gerado pelo Expo, e `adb` para instalar no emulador/dispositivo.
 
 ```bash
 npm ci
+cp .env.example .env # configure EXPO_PUBLIC_API_URL antes da compilação
 npx expo prebuild --platform android --no-install --non-interactive
 cd android
-./gradlew :app:assembleDebug --no-daemon --max-workers=2
+./gradlew :app:assembleRelease --no-daemon --max-workers=2
 cd ..
-adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-adb reverse tcp:8081 tcp:8081
-npm start -- --localhost --port 8081
+adb install -r android/app/build/outputs/apk/release/app-release.apk
 ```
 
-O APK produzido pelo CI usa apenas a ABI **x86_64** para teste no emulador. Para compilar um APK local compatível com outras arquiteturas, execute o comando Gradle acima sem `-PreactNativeArchitectures`.
+O APK de teste usa a chave de depuração gerada pelo template, apenas para validação. **Não utilize esse APK nem essa assinatura para distribuir uma versão de produção**. O workflow Android compila somente a arquitetura x86_64 para o emulador, mas a compilação local acima usa as arquiteturas padrão. `EXPO_PUBLIC_API_URL` é embutida no aplicativo durante o build, portanto configure a URL adequada antes de compilar. Use `http://10.0.2.2:3000` no emulador Android e um IP da rede local para dispositivo físico. Nenhuma credencial deve ser armazenada em variáveis `EXPO_PUBLIC_*`.
 
-O APK **debug** precisa do servidor Metro acessível pela porta 8081 para carregar o JavaScript. Em uma máquina Linux/Windows com Android Emulator, `10.0.2.2` é o endereço do host visto pelo emulador. Para testar `GET /health`, configure `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000` no `.env`, inicie o NestJS local e reinstale/reinicie o aplicativo conforme necessário. Se não houver conexão, a navegação deve continuar funcionando e o status será exibido como indisponível.
+O workflow `.github/workflows/android-native.yml` verifica a presença do bundle JavaScript no APK e testa um servidor NestJS real. O teste automatizado `scripts/android-smoke.py` instala o APK, abre as cinco seções, verifica o SQLite nativo, consulta `/health`, desliga o backend e exige que a navegação continue funcionando. Os resultados e capturas de tela são publicados como artefatos temporários no GitHub Actions. Um teste somente com Jest/Metro não substitui essas evidências.
 
-O workflow `.github/workflows/android-native.yml` prepara o Android, monta um APK via Gradle, publica o APK como artefato temporário e executa `scripts/android-smoke.py` no emulador. O teste do emulador só é considerado aprovado se ele instalar e abrir o APK, navegar pelas cinco abas, mostrar `Banco no aparelho: Disponível` após a consulta SQLite nativa e `Backend local: Disponível` após consultar um NestJS real. A exportação do Metro não equivale a essas verificações.
-
-O código nativo `android/` é gerado pelo Prebuild e não é versionado; o `.gitignore` impede que ele seja enviado por acidente. Nunca inclua dados secretos em `EXPO_PUBLIC_*`. Esta etapa não armazena dados sensíveis; quando houver necessidade aprovada, utilize um armazenamento nativo seguro como Expo SecureStore.
+O código nativo `android/` é gerado pelo Expo Prebuild e permanece fora do Git. O aplicativo não armazena dados sensíveis nesta etapa; quando necessário em funcionalidades autorizadas, utilize armazenamento Android seguro como Expo SecureStore.

@@ -76,8 +76,7 @@ def tap_button(label: str) -> None:
 
 def main() -> None:
     print("Instalando APK Android compilado pelo Gradle", flush=True)
-    adb("install", "-r", "apk/app-debug.apk", timeout=150)
-    adb("reverse", "tcp:8081", "tcp:8081")
+    adb("install", "-r", "apk/app-release.apk", timeout=150)
     adb("shell", "am", "force-stop", PACKAGE)
     adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
     wait_for("Mercavilo", limit=120)

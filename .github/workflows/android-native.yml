@@ -37,14 +37,18 @@ jobs:
         run: npm run expo:check
       - name: Gerar projeto Android nativo
         run: npx expo prebuild --platform android --no-install --non-interactive
-      - name: Compilar APK debug com Gradle
+      - name: Compilar APK com JavaScript incorporado
         working-directory: android
-        run: ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
+      - name: Conferir JavaScript incorporado ao APK
+        shell: bash
+        run: |
+          unzip -l android/app/build/outputs/apk/release/app-release.apk | grep -q 'assets/index.android.bundle'
       - name: Publicar APK de teste como artefato do CI
         uses: actions/upload-artifact@v4
         with:
-          name: mercavilo-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: mercavilo-android-teste
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
 
@@ -83,7 +87,7 @@ jobs:
       - uses: android-actions/setup-android@v4
       - uses: actions/download-artifact@v4
         with:
-          name: mercavilo-android-debug
+          name: mercavilo-android-teste
           path: apk
       - name: Instalar dependências locais
         run: |
@@ -91,7 +95,7 @@ jobs:
           npm ci --prefix backend
           npm run prisma:generate --prefix backend
           npm run build --prefix backend
-      - name: Iniciar NestJS real e servidor Metro
+      - name: Iniciar NestJS real
         shell: bash
         run: |
           set -euo pipefail
@@ -106,7 +110,6 @@ jobs:
             sleep 2
           done
           curl -fsS --max-time 5 http://127.0.0.1:3000/health
-          npx expo start --localhost --port 8081 > metro.log 2>&1 &
       - name: Configurar acesso à virtualização KVM
         shell: bash
         run: |
@@ -133,6 +136,5 @@ jobs:
           path: |
             artifacts/android-native/
             backend.log
-            metro.log
           if-no-files-found: warn
           retention-days: 7
