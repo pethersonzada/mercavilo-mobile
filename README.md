@@ -81,3 +81,26 @@ Testes SQLite com mock **não comprovam** funcionamento em Android/iOS: a verifi
 - **Versões Expo incompatíveis:** execute `npm run expo:check`, ajuste dependências conforme orientação do SDK 58 e gere novo lockfile.
 - **Erro de instalação:** confira Node 22 LTS, registro npm e o lockfile. O workflow requer `npm ci`.
 - **iOS indisponível:** o simulador iOS não executa nativamente em Windows/Linux.
+
+## Aplicativo Android nativo: compilar e instalar
+
+O projeto usa **React Native e módulos Android nativos**, com navegação Expo Router e SQLite por `expo-sqlite`. Não existe interface WebView ou site empacotado. A execução Android gera o código Kotlin/Java de infraestrutura automaticamente com Expo Prebuild, sem reescrever a interface em outra linguagem.
+
+**Pré-requisitos adicionais:** Android SDK, JDK 17, Android Emulator ou dispositivo com depuração USB e `adb` no PATH. É possível construir um APK de desenvolvimento sem EAS remoto:
+
+```bash
+npm ci
+npx expo prebuild --platform android --no-install --non-interactive
+cd android
+./gradlew :app:assembleDebug --no-daemon --max-workers=2
+cd ..
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb reverse tcp:8081 tcp:8081
+npm start -- --localhost --port 8081
+```
+
+O APK **debug** precisa do servidor Metro acessível pela porta 8081 para carregar o JavaScript. Em uma máquina Linux/Windows com Android Emulator, `10.0.2.2` é o endereço do host visto pelo emulador. Para testar `GET /health`, configure `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000` no `.env`, inicie o NestJS local e reinstale/reinicie o aplicativo conforme necessário. Se não houver conexão, a navegação deve continuar funcionando e o status será exibido como indisponível.
+
+O workflow `.github/workflows/android-native.yml` prepara o Android, monta um APK via Gradle, publica o APK como artefato temporário e executa `scripts/android-smoke.py` no emulador. O teste do emulador só é considerado aprovado se ele instalar e abrir o APK, navegar pelas cinco abas, mostrar `Banco no aparelho: Disponível` após a consulta SQLite nativa e `Backend local: Disponível` após consultar um NestJS real. A exportação do Metro não equivale a essas verificações.
+
+O código nativo `android/` é gerado pelo Prebuild e não é versionado; o `.gitignore` impede que ele seja enviado por acidente. Nunca inclua dados secretos em `EXPO_PUBLIC_*`. Esta etapa não armazena dados sensíveis; quando houver necessidade aprovada, utilize um armazenamento nativo seguro como Expo SecureStore.
