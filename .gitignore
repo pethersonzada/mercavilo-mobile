@@ -2,6 +2,11 @@ node_modules/
 .expo/
 dist/
 coverage/
+android/
+ios/
+.gradle/
+*.apk
+*.aab
 .env
 .env.*
 !.env.example
