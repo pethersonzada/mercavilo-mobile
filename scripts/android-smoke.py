@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Verifica APK, telas, SQLite e HTTP real no emulador, sem mocks."""
+import re
+import subprocess
+import time
+from pathlib import Path
+from xml.etree import ElementTree
+
+PACKAGE = "br.com.mercavilo.mobile"
+ARTIFACTS = Path("artifacts/android-native")
+ARTIFACTS.mkdir(parents=True, exist_ok=True)
+
+def adb(*args: str, timeout: int = 45) -> str:
+    return subprocess.run(
+        ["adb", *args], check=True, capture_output=True, text=True, timeout=timeout
+    ).stdout
+
+def nodes() -> list[dict[str, str]]:
+    adb("shell", "uiautomator", "dump", "/sdcard/mercavilo-window.xml")
+    xml = adb("exec-out", "cat", "/sdcard/mercavilo-window.xml")
+    return [node.attrib for node in ElementTree.fromstring(xml).iter("node")]
+
+def matches(node: dict[str, str], expected: str) -> bool:
+    return any(expected in node.get(key, "") for key in ("text", "content-desc"))
+
+def wait_for(expected: str, limit: int = 90) -> list[dict[str, str]]:
+    deadline = time.monotonic() + limit
+    last: list[dict[str, str]] = []
+    while time.monotonic() < deadline:
+        try:
+            last = nodes()
+            if any(matches(node, expected) for node in last):
+                print(f"CONFIRMADO: {expected}", flush=True)
+                return last
+        except (subprocess.SubprocessError, ElementTree.ParseError) as error:
+            print(f"Janela ainda indisponível: {error}", flush=True)
+        time.sleep(3)
+    print("Textos presentes:", [n.get("text", "") for n in last if n.get("text")])
+    raise AssertionError(f"Não apareceu na interface Android: {expected}")
+
+def screenshot(label: str) -> None:
+    file = ARTIFACTS / f"{label}.png"
+    with file.open("wb") as target:
+        subprocess.run(["adb", "exec-out", "screencap", "-p"], check=True, stdout=target)
+
+def tap_tab(label: str, test_id: str) -> None:
+    candidates = nodes()
+    selected = next((n for n in candidates if test_id in n.get("resource-id", "")), None)
+    if selected is None:
+        selected = next(
+            (n for n in candidates if n.get("text") == label or n.get("content-desc") == label),
+            None,
+        )
+    if selected is None:
+        raise AssertionError(f"Aba ausente no Android: {label}")
+    bound = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", selected["bounds"])
+    if bound is None:
+        raise AssertionError(f"Limites inválidos para aba {label}")
+    x1, y1, x2, y2 = (int(value) for value in bound.groups())
+    adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+    print(f"ABRIU ABA: {label}", flush=True)
+
+def main() -> None:
+    print("Instalando APK Android compilado pelo Gradle", flush=True)
+    adb("install", "-r", "apk/app-debug.apk", timeout=150)
+    adb("reverse", "tcp:8081", "tcp:8081")
+    adb("shell", "am", "force-stop", PACKAGE)
+    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    wait_for("Mercavilo", limit=120)
+    wait_for("Banco no aparelho: Disponível", limit=100)
+    wait_for("Backend local: Disponível", limit=60)
+    screenshot("inicio")
+    for label, test_id, expected, picture in (
+        ("Listas", "tab-listas", "Listas em preparação", "listas"),
+        ("Catálogo", "tab-catalogo", "Catálogo em preparação", "catalogo"),
+        ("Histórico", "tab-historico", "Histórico em preparação", "historico"),
+        ("Ajustes", "tab-configuracoes", "Configurações", "configuracoes"),
+        ("Início", "tab-inicio", "Mercavilo", "inicio-retorno"),
+    ):
+        tap_tab(label, test_id)
+        wait_for(expected, limit=25)
+        screenshot(picture)
+    print("APROVADO: APK, inicialização, SQLite nativo, HTTP NestJS e cinco abas", flush=True)
+
+if __name__ == "__main__":
+    main()
