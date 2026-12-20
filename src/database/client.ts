@@ -22,7 +22,8 @@ export async function verifyLocalDatabase(): Promise<boolean> {
 export async function initializeLocalDatabase(): Promise<void> {
   const db = await getLocalDatabase();
   await applyMigrations(db);
-  if (!(await verifyLocalDatabase())) throw new Error('SQLite não respondeu à consulta de verificação.');
+  if (!(await verifyLocalDatabase()))
+    throw new Error('SQLite não respondeu à consulta de verificação.');
 }
 
 export async function closeLocalDatabase(): Promise<void> {

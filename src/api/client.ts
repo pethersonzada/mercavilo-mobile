@@ -1,10 +1,14 @@
 import { environment, isApiUrlValid } from '../config/environment';
 
 export type HealthResponse = { status: 'ok' };
-export type ApiErrorCode = 'nao_configurada' | 'tempo_esgotado' | 'rede' | 'http' | 'resposta_invalida';
+export type ApiErrorCode =
+  'nao_configurada' | 'tempo_esgotado' | 'rede' | 'http' | 'resposta_invalida';
 
 export class ApiError extends Error {
-  constructor(public readonly code: ApiErrorCode, message: string) {
+  constructor(
+    public readonly code: ApiErrorCode,
+    message: string,
+  ) {
     super(message);
     this.name = 'ApiError';
   }

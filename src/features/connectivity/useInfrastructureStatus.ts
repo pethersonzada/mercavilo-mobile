@@ -14,12 +14,22 @@ export function useInfrastructureStatus() {
     setBackend('verificando');
     setSqlite('verificando');
     void getBackendHealth()
-      .then(() => { if (active) setBackend('disponivel'); })
-      .catch(() => { if (active) setBackend('indisponivel'); });
+      .then(() => {
+        if (active) setBackend('disponivel');
+      })
+      .catch(() => {
+        if (active) setBackend('indisponivel');
+      });
     void initializeLocalDatabase()
-      .then(() => { if (active) setSqlite('disponivel'); })
-      .catch(() => { if (active) setSqlite('indisponivel'); });
-    return () => { active = false; };
+      .then(() => {
+        if (active) setSqlite('disponivel');
+      })
+      .catch(() => {
+        if (active) setSqlite('indisponivel');
+      });
+    return () => {
+      active = false;
+    };
   }, [attempt]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);

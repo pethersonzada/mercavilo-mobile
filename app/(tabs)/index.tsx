@@ -13,11 +13,13 @@ export default function HomeScreen() {
   return (
     <Screen>
       <View style={styles.header}>
-        <AppText variant="caption" style={styles.eyebrow}>COMPRAS MAIS ORGANIZADAS</AppText>
+        <AppText variant="caption" style={styles.eyebrow}>
+          COMPRAS MAIS ORGANIZADAS
+        </AppText>
         <AppText variant="title">Mercavilo</AppText>
         <AppText muted>
-          Um espaço para organizar suas compras e acompanhar preços. As funcionalidades
-          principais serão liberadas nas próximas etapas.
+          Um espaço para organizar suas compras e acompanhar preços. As funcionalidades principais
+          serão liberadas nas próximas etapas.
         </AppText>
       </View>
       <View style={styles.actions}>
@@ -32,7 +34,12 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.lg, gap: spacing.md },
+  header: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
   eyebrow: { color: colors.primary, fontWeight: '800', letterSpacing: 1 },
   actions: { gap: spacing.sm },
 });

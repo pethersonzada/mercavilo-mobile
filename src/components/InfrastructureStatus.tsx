@@ -17,12 +17,19 @@ export function InfrastructureStatus({ backend, sqlite }: Props) {
       <AppText>Banco no aparelho: {statusLabels[sqlite]}</AppText>
       <AppText>Backend local: {statusLabels[backend]}</AppText>
       {backend === 'indisponivel' && (
-        <AppText muted variant="caption">O aplicativo continua disponível sem conexão com a API.</AppText>
+        <AppText muted variant="caption">
+          O aplicativo continua disponível sem conexão com a API.
+        </AppText>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: { borderRadius: radii.md, padding: spacing.md, backgroundColor: colors.primarySoft, gap: spacing.sm },
+  panel: {
+    borderRadius: radii.md,
+    padding: spacing.md,
+    backgroundColor: colors.primarySoft,
+    gap: spacing.sm,
+  },
 });

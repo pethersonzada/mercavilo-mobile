@@ -13,9 +13,7 @@ type Props = {
 
 export function AppText({ children, variant = 'body', muted = false, style }: Props) {
   return (
-    <Text style={[styles.base, styles[variant], muted && styles.muted, style]}>
-      {children}
-    </Text>
+    <Text style={[styles.base, styles[variant], muted && styles.muted, style]}>{children}</Text>
   );
 }
 

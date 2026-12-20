@@ -18,10 +18,10 @@ Em máquina com acesso ao registro npm, para gerar o lockfile ainda pendente, ro
 
 Configure `EXPO_PUBLIC_API_URL` com uma URL realmente acessível pelo dispositivo:
 
-| Dispositivo | Exemplo de URL |
-| --- | --- |
-| Android Emulator oficial | `http://10.0.2.2:3000` |
-| iOS Simulator | `http://127.0.0.1:3000` |
+| Dispositivo                   | Exemplo de URL                                                   |
+| ----------------------------- | ---------------------------------------------------------------- |
+| Android Emulator oficial      | `http://10.0.2.2:3000`                                           |
+| iOS Simulator                 | `http://127.0.0.1:3000`                                          |
 | Aparelho físico na mesma rede | `http://192.168.1.10:3000` (substitua pelo IP LAN do computador) |
 
 `localhost` no aparelho físico aponta para o próprio aparelho. No modo físico, configure o backend para escutar na interface LAN (por exemplo `HOST=0.0.0.0` exclusivamente na rede local de desenvolvimento) e permita o acesso à porta 3000 no firewall. A API HTTP local pode exigir permissão de tráfego em claro no Android/iOS conforme a plataforma e o cliente usado. **Nunca armazene segredos em variáveis `EXPO_PUBLIC_*`**, pois elas ficam no aplicativo.

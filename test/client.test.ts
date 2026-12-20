@@ -9,9 +9,14 @@ describe('consulta HTTP do backend', () => {
   });
 
   it('aceita o JSON esperado', async () => {
-    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ status: 'ok' }) });
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue({ ok: true, status: 200, json: async () => ({ status: 'ok' }) });
     await expect(getBackendHealth('http://127.0.0.1:3000')).resolves.toEqual({ status: 'ok' });
-    expect(global.fetch).toHaveBeenCalledWith('http://127.0.0.1:3000/health', expect.objectContaining({ method: 'GET' }));
+    expect(global.fetch).toHaveBeenCalledWith(
+      'http://127.0.0.1:3000/health',
+      expect.objectContaining({ method: 'GET' }),
+    );
   });
 
   it('informa indisponibilidade sem depender de backend real', async () => {
@@ -20,7 +25,9 @@ describe('consulta HTTP do backend', () => {
   });
 
   it('falha de forma controlada sem URL', async () => {
-    await expect(getBackendHealth('')).rejects.toEqual(expect.objectContaining({ code: 'nao_configurada' }));
+    await expect(getBackendHealth('')).rejects.toEqual(
+      expect.objectContaining({ code: 'nao_configurada' }),
+    );
   });
 
   it('converte erro HTTP em erro tipado', async () => {
@@ -29,12 +36,22 @@ describe('consulta HTTP do backend', () => {
   });
 
   it('rejeita respostas sem JSON válido', async () => {
-    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => { throw new SyntaxError('invalid'); } });
-    await expect(getBackendHealth('http://127.0.0.1:3000')).rejects.toMatchObject({ code: 'resposta_invalida' });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError('invalid');
+      },
+    });
+    await expect(getBackendHealth('http://127.0.0.1:3000')).rejects.toMatchObject({
+      code: 'resposta_invalida',
+    });
   });
 
   it('rejeita respostas com conteúdo inesperado', async () => {
-    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ status: 'unknown' }) });
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue({ ok: true, status: 200, json: async () => ({ status: 'unknown' }) });
     await expect(getBackendHealth('http://127.0.0.1:3000')).rejects.toBeInstanceOf(ApiError);
   });
 });

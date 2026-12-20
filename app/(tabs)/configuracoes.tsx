@@ -16,7 +16,9 @@ export default function SettingsScreen() {
         API configurada: {environment.apiUrl || 'Não configurada'}
       </AppText>
       <PrimaryButton title="Verificar novamente" onPress={retry} />
-      <AppText muted variant="caption">Nenhuma configuração de conta está disponível nesta etapa.</AppText>
+      <AppText muted variant="caption">
+        Nenhuma configuração de conta está disponível nesta etapa.
+      </AppText>
     </Screen>
   );
 }

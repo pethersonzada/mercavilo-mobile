@@ -2,7 +2,9 @@ import { initializeLocalDatabase, verifyLocalDatabase } from '../src/database/cl
 
 jest.mock('expo-sqlite', () => ({
   openDatabaseAsync: jest.fn(async () => ({
-    getFirstAsync: jest.fn(async (query: string) => query.startsWith('PRAGMA') ? { user_version: 0 } : { ok: 1 }),
+    getFirstAsync: jest.fn(async (query: string) =>
+      query.startsWith('PRAGMA') ? { user_version: 0 } : { ok: 1 },
+    ),
     closeAsync: jest.fn(async () => undefined),
   })),
 }));
