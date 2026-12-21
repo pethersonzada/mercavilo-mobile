@@ -17,7 +17,8 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "br.com.mercavilo.mobile"
+      "package": "br.com.mercavilo.mobile",
+      "versionCode": 1
     }
   }
 }

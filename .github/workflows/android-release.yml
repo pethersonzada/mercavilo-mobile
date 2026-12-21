@@ -1,0 +1,84 @@
+name: Publicar Android (Release)
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_API_URL: ${{ vars.RELEASE_API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - name: Validar versão e configuração
+        run: |
+          node -e 'const a=require("./app.json").expo; const p=require("./package.json"); if (!/^v[0-9]+\.[0-9]+\.[0-9]+$/.test(process.env.GITHUB_REF_NAME)||process.env.GITHUB_REF_NAME!=="v"+a.version||p.version!==a.version||!Number.isSafeInteger(a.android.versionCode)||a.android.versionCode<1) throw Error("Versão inválida"); const u=new URL(process.env.EXPO_PUBLIC_API_URL); if(u.protocol!=="https:") throw Error("API HTTPS obrigatória")'
+      - run: npm ci
+      - run: npm run expo:check
+      - run: npm run lint && npm run typecheck && npm test
+      - run: npx expo prebuild --platform android --no-install
+      - name: Compilar APK universal
+        working-directory: android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon --max-workers=2
+      - name: Assinar e verificar APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_B64:?}" "${KS_PASS:?}" "${KEY_PASS:?}" "${KEY_ALIAS:?}" "${CERT_SHA256:?}"
+          umask 077
+          ks=$(mktemp)
+          trap 'rm -f "$ks"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ks"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          mkdir -p release
+          "$signer" sign --ks "$ks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out release/mercavilo.apk android/app/build/outputs/apk/release/app-release.apk
+          actual=$("$signer" verify --verbose --print-certs release/mercavilo.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test "${actual,,}" = "${CERT_SHA256,,}"
+          unzip -l release/mercavilo.apk | grep 'assets/index.android.bundle'
+          (cd release && sha256sum mercavilo.apk > mercavilo.apk.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-release
+          path: release/
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release
+          path: release
+      - name: Publicar versão
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          sha256sum -c mercavilo.apk.sha256
+          gh release create "$GITHUB_REF_NAME" mercavilo.apk mercavilo.apk.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
