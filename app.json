@@ -6,7 +6,7 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/mercavilo_etiqueta_tema_claro.png",
     "plugins": ["expo-router"],
     "experiments": {
       "typedRoutes": true
@@ -15,11 +15,7 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "br.com.mercavilo.mobile",
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
-      }
+      "package": "br.com.mercavilo.mobile"
     }
   }
 }
