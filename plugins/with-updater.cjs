@@ -6,7 +6,9 @@ module.exports = function withUpdater(config) {
   config = withAndroidManifest(config, (config) => {
     const manifest = config.modResults.manifest;
     const permissions = (manifest['uses-permission'] ??= []);
-    if (!permissions.some((p) => p.$['android:name'] === 'android.permission.REQUEST_INSTALL_PACKAGES')) {
+    if (
+      !permissions.some((p) => p.$['android:name'] === 'android.permission.REQUEST_INSTALL_PACKAGES')
+    ) {
       permissions.push({ $: { 'android:name': 'android.permission.REQUEST_INSTALL_PACKAGES' } });
     }
     const app = manifest.application[0];
@@ -19,10 +21,14 @@ module.exports = function withUpdater(config) {
           'android:exported': 'false',
           'android:grantUriPermissions': 'true',
         },
-        'meta-data': [{ $: {
-          'android:name': 'android.support.FILE_PROVIDER_PATHS',
-          'android:resource': '@xml/mercavilo_update_paths',
-        } }],
+        'meta-data': [
+          {
+            $: {
+              'android:name': 'android.support.FILE_PROVIDER_PATHS',
+              'android:resource': '@xml/mercavilo_update_paths',
+            },
+          },
+        ],
       });
     }
     return config;
@@ -32,7 +38,10 @@ module.exports = function withUpdater(config) {
     if (!source.includes('add(MercaviloUpdatePackage())')) {
       const marker = 'PackageList(this).packages.apply {';
       if (!source.includes(marker)) throw new Error('MainApplication incompatível com o updater');
-      config.modResults.contents = source.replace(marker, marker + '\n              add(MercaviloUpdatePackage())');
+      config.modResults.contents = source.replace(
+        marker,
+        marker + '\n              add(MercaviloUpdatePackage())',
+      );
     }
     return config;
   });
@@ -40,10 +49,16 @@ module.exports = function withUpdater(config) {
     const main = path.join(config.modRequest.platformProjectRoot, 'app/src/main');
     const dest = path.join(main, 'java/br/com/mercavilo/mobile');
     fs.mkdirSync(dest, { recursive: true });
-    fs.copyFileSync(path.join(__dirname, 'MercaviloUpdatePackage.kt'), path.join(dest, 'MercaviloUpdatePackage.kt'));
+    fs.copyFileSync(
+      path.join(__dirname, 'MercaviloUpdatePackage.kt'),
+      path.join(dest, 'MercaviloUpdatePackage.kt'),
+    );
     const xml = path.join(main, 'res/xml');
     fs.mkdirSync(xml, { recursive: true });
-    fs.writeFileSync(path.join(xml, 'mercavilo_update_paths.xml'), '<paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="updates" path="updates/" /></paths>');
+    fs.writeFileSync(
+      path.join(xml, 'mercavilo_update_paths.xml'),
+      '<paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="updates" path="updates/" /></paths>',
+    );
     return config;
   }]);
 };

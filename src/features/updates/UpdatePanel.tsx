@@ -70,7 +70,9 @@ export function UpdatePanel() {
             <>
               <AppText>Versão {release.version} disponível.</AppText>
               {busy ? (
-                <AppText>Baixando e verificando: {progress < 0 ? 'aguarde' : progress + '%'}</AppText>
+                <AppText>
+                  Baixando e verificando: {progress < 0 ? 'aguarde' : progress + '%'}
+                </AppText>
               ) : (
                 <PrimaryButton title="Baixar e instalar" onPress={() => void install()} />
               )}

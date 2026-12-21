@@ -44,7 +44,7 @@ class MercaviloUpdater(private val context: ReactApplicationContext) : ReactCont
                 val base = "https://github.com/pethersonzada/mercavilo-mobile/releases/download/v" + version + "/mercavilo.apk"
                 val checksum = connection(base + ".sha256")
                 val expected = try {
-                    checksum.inputStream.use { String(it.readNBytes(1024), Charsets.UTF_8).trim().split(Regex("\\s+")).first() }
+                    checksum.inputStream.use { String(it.readBytesLimited(), Charsets.UTF_8).trim().split(Regex("\\s+")).first() }
                 } finally { checksum.disconnect() }
                 require(Regex("[a-fA-F0-9]{64}").matches(expected))
                 val download = connection(base)
@@ -92,6 +92,18 @@ class MercaviloUpdater(private val context: ReactApplicationContext) : ReactCont
                 promise.reject("UPDATE_FAILED", "Não foi possível verificar ou instalar o APK.")
             }
         }
+    }
+
+    private fun java.io.InputStream.readBytesLimited(): ByteArray {
+        val output = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(256)
+        while (true) {
+            val count = read(buffer)
+            if (count < 0) break
+            require(output.size() + count <= 1024)
+            output.write(buffer, 0, count)
+        }
+        return output.toByteArray()
     }
 
     private fun connection(address: String): HttpsURLConnection {
