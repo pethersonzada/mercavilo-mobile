@@ -14,7 +14,7 @@ jobs:
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
-      EXPO_PUBLIC_API_URL: ${{ vars.RELEASE_API_URL }}
+      EXPO_PUBLIC_API_URL: ${{ vars.RELEASE_API_URL || 'https://mercavilo-api.onrender.com' }}
     steps:
       - uses: actions/checkout@v4
         with:

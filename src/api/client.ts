@@ -47,7 +47,7 @@ export async function getBackendHealth(
     if (controller.signal.aborted) {
       throw new ApiError('tempo_esgotado', 'Tempo esgotado ao consultar o backend.');
     }
-    throw new ApiError('rede', 'Não foi possível alcançar o backend local.');
+    throw new ApiError('rede', 'Não foi possível alcançar o backend.');
   } finally {
     clearTimeout(timer);
   }

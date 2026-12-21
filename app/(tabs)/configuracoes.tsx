@@ -10,7 +10,7 @@ export default function SettingsScreen() {
   return (
     <Screen>
       <AppText variant="title">Configurações</AppText>
-      <AppText muted>Ambiente de desenvolvimento local</AppText>
+      <AppText muted>Conectividade e armazenamento local</AppText>
       <InfrastructureStatus backend={backend} sqlite={sqlite} />
       <AppText variant="caption" muted>
         API configurada: {getApiAddressLabel(environment.apiUrl)}

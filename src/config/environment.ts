@@ -3,7 +3,7 @@ const apiUrl = (process.env.EXPO_PUBLIC_API_URL ?? '').trim().replace(/\/+$/, ''
 
 export const environment = {
   apiUrl,
-  timeoutMs: 5000,
+  timeoutMs: apiUrl === 'https://mercavilo-api.onrender.com' ? 90000 : 5000,
 } as const;
 
 export function isApiUrlValid(url: string): boolean {
