@@ -5,6 +5,8 @@ import { Screen } from '../../src/components/Screen';
 import { environment, getApiAddressLabel } from '../../src/config/environment';
 import { useInfrastructureStatus } from '../../src/features/connectivity/useInfrastructureStatus';
 
+import { UpdatePanel } from '../../src/features/updates/UpdatePanel';
+
 export default function SettingsScreen() {
   const { backend, sqlite, retry } = useInfrastructureStatus();
   return (
@@ -16,6 +18,7 @@ export default function SettingsScreen() {
         API configurada: {getApiAddressLabel(environment.apiUrl)}
       </AppText>
       <PrimaryButton title="Verificar novamente" onPress={retry} />
+      <UpdatePanel />
       <AppText muted variant="caption">
         Nenhuma configuração de conta está disponível nesta etapa.
       </AppText>

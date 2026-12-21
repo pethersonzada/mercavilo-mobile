@@ -51,10 +51,13 @@ export async function checkRelease(installed: string): Promise<Release | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   try {
-    const response = await fetch('https://api.github.com/repos/' + repository + '/releases/latest', {
-      headers: { Accept: 'application/vnd.github+json' },
-      signal: controller.signal,
-    });
+    const response = await fetch(
+      'https://api.github.com/repos/' + repository + '/releases/latest',
+      {
+        headers: { Accept: 'application/vnd.github+json' },
+        signal: controller.signal,
+      },
+    );
     if (response.status === 404) return null;
     if (!response.ok) throw new Error('GitHub indisponível.');
     return parseRelease(await response.json(), installed);
