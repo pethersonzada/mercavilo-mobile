@@ -39,11 +39,19 @@ jobs:
         run: npx expo prebuild --platform android --no-install --non-interactive
       - name: Compilar APK com JavaScript incorporado
         working-directory: android
-        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon --max-workers=2
       - name: Conferir JavaScript incorporado ao APK
         shell: bash
         run: |
           unzip -l android/app/build/outputs/apk/release/app-release.apk | grep -q 'assets/index.android.bundle'
+      - name: Conferir arquiteturas do APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -Z1 android/app/build/outputs/apk/release/app-release.apk > /tmp/mercavilo-apk-files.txt
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            grep -q "^lib/$abi/.*\.so$" /tmp/mercavilo-apk-files.txt
+          done
       - name: Publicar APK de teste como artefato do CI
         uses: actions/upload-artifact@v4
         with:
