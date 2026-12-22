@@ -9,8 +9,8 @@ const Context = createContext<{ colors: typeof light; isDark:boolean; preference
 export function ThemeProvider({children}:{children:ReactNode}) {
  const system=useColorScheme();
  const [preference,setPreference]=useState<Preference>('system');
- useEffect(()=>{let active=true;void (async()=>{try{const db=await SQLite.openDatabaseAsync('mercavilo-theme.db');await db.execAsync('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');const row=await db.getFirstAsync<{value:string}>("SELECT value FROM settings WHERE key = 'theme'");if(active&&(row?.value==='dark'||row?.value==='light'||row?.value==='system'))setPreference(row.value);}catch{}})();return()=>{active=false};},[]);
- const change=(p:Preference)=>{setPreference(p);void (async()=>{try{const db=await SQLite.openDatabaseAsync('mercavilo-theme.db');await db.execAsync('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');await db.runAsync('INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)','theme',p);}catch{}})();};
+ useEffect(()=>{let active=true;void (async()=>{try{const db=await SQLite.openDatabaseAsync('mercavilo-theme.db');await db.execAsync('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');const row=await db.getFirstAsync<{value:string}>("SELECT value FROM settings WHERE key = 'theme'");if(active&&(row?.value==='dark'||row?.value==='light'||row?.value==='system'))setPreference(row.value);}catch{ /* Storage unavailable: retain current preference. */ }})();return()=>{active=false};},[]);
+ const change=(p:Preference)=>{setPreference(p);void (async()=>{try{const db=await SQLite.openDatabaseAsync('mercavilo-theme.db');await db.execAsync('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');await db.runAsync('INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)','theme',p);}catch{ /* Storage unavailable: retain current preference. */ }})();};
  const isDark=preference==='dark'||(preference==='system'&&system==='dark');
  return <Context.Provider value={{colors:isDark?dark:light,isDark,preference,change}}>{children}</Context.Provider>;
 }
