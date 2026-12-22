@@ -97,6 +97,7 @@ export default function ListsScreen() {
           <AppText style={item.checked ? { color: colors.muted, textDecorationLine: 'line-through' } : { color: colors.text }}>
             {item.name}
           </AppText>
+          {!!item.selectedProductName && <AppText variant="caption" muted>{item.selectedProductName}</AppText>}
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={'Escolher produto para ' + item.name} onPress={() => openSelection(item)} style={styles.choose}>
           <AppText style={{ color: colors.primary, fontSize: 22 }}>›</AppText>
