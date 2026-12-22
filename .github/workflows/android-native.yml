@@ -2,7 +2,7 @@ name: Android nativo (APK)
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/usable-catalog-offline-list]
 
 concurrency:
   group: android-nativo-${{ github.ref }}
