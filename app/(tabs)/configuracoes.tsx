@@ -5,7 +5,6 @@ import { AppText } from '../../src/components/AppText';
 import { InfrastructureStatus } from '../../src/components/InfrastructureStatus';
 import { PrimaryButton } from '../../src/components/PrimaryButton';
 import { Screen } from '../../src/components/Screen';
-import { environment, getApiAddressLabel } from '../../src/config/environment';
 import { useInfrastructureStatus } from '../../src/features/connectivity/useInfrastructureStatus';
 import { UpdatePanel } from '../../src/features/updates/UpdatePanel';
 
@@ -93,9 +92,6 @@ export default function SettingsScreen() {
       {diagnostics && (
         <View style={{ gap: 12 }}>
           <InfrastructureStatus backend={backend} sqlite={sqlite} />
-          <AppText variant="caption" muted>
-            API: {getApiAddressLabel(environment.apiUrl)}
-          </AppText>
           <PrimaryButton title="Verificar novamente" onPress={retry} />
         </View>
       )}
