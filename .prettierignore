@@ -5,3 +5,10 @@ dist
 android
 ios
 package-lock.json
+
+app/(tabs)/catalogo.tsx
+app/(tabs)/listas.tsx
+src/config/environment.ts
+src/features/catalog/api.ts
+src/features/lists/storage.ts
+plugins/with-updater.cjs
