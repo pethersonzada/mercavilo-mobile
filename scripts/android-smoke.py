@@ -92,6 +92,12 @@ def main() -> None:
         wait_for(expected, limit=25)
         screenshot(picture)
     tap_tab("Ajustes", "tab-configuracoes")
+    # A seção fica abaixo de Atualizações em telas menores: role antes de tocar.
+    for attempt in range(5):
+        if any(matches(node, "Diagnóstico e conectividade") for node in nodes()):
+            break
+        adb("shell", "input", "swipe", "500", "1450", "500", "450", "450")
+        time.sleep(1)
     tap_button("Diagnóstico e conectividade")
     wait_for("Banco no aparelho: Disponível", limit=100)
     wait_for("Backend local: Disponível", limit=60)
