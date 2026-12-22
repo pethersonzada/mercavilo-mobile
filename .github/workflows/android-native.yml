@@ -84,11 +84,26 @@ jobs:
       POSTGRES_DB: mercavilo
       POSTGRES_PORT: 5432
       DATABASE_URL: postgresql://mercavilo:senha_teste_emulador@127.0.0.1:5432/mercavilo?schema=public
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mercavilo
+          POSTGRES_PASSWORD: senha_teste_emulador
+          POSTGRES_DB: mercavilo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mercavilo -d mercavilo"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
           repository: pethersonzada/mercavilo-backend
+          ref: feat/catalog-search-relevance
           path: backend
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -109,6 +124,7 @@ jobs:
           npm ci
           npm ci --prefix backend
           npm run prisma:generate --prefix backend
+          cd backend && npx prisma db push && cd ..
           npm run build --prefix backend
       - name: Iniciar NestJS real
         shell: bash
