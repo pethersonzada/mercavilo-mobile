@@ -77,6 +77,7 @@ export default function ListsScreen() {
     ? purchased.filter((item) => item.name.toLocaleLowerCase('pt-BR').includes(name.trim().toLocaleLowerCase('pt-BR'))).slice(0, 4)
     : [];
 
+  const openSelection = (item: ShoppingItem) => router.push({ pathname: '/(tabs)/catalogo', params: { query: item.name, itemId: String(item.id) } });
   const renderItem = (item: ShoppingItem, index: number, count: number) => (
     <View key={item.id}>
       <View style={styles.row}>
@@ -92,13 +93,13 @@ export default function ListsScreen() {
         >
           {item.checked && <AppText style={{ color: isDark ? '#102518' : '#FFFFFF', fontSize: 13, fontWeight: '800' }}>✓</AppText>}
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={'Marcar ' + item.name} onPress={() => void toggle(item)} style={styles.itemName}>
+        <Pressable accessibilityRole="button" accessibilityLabel={'Escolher produto para ' + item.name} onPress={() => openSelection(item)} style={styles.itemName}>
           <AppText style={item.checked ? { color: colors.muted, textDecorationLine: 'line-through' } : { color: colors.text }}>
             {item.name}
           </AppText>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={'Escolher marca de ' + item.name} onPress={() => router.push({ pathname: '/(tabs)/catalogo', params: { query: item.name, itemId: String(item.id) } })} style={styles.choose}>
-          <AppText variant="caption" style={{ color: colors.primary, fontWeight: '700' }}>{item.productId ? 'Alterar' : 'Marca'}</AppText>
+        <Pressable accessibilityRole="button" accessibilityLabel={'Escolher produto para ' + item.name} onPress={() => openSelection(item)} style={styles.choose}>
+          <AppText style={{ color: colors.primary, fontSize: 22 }}>›</AppText>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -214,7 +215,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 58, paddingLeft: 15, paddingRight: 12, gap: 13 },
   check: { width: 23, height: 23, borderWidth: 1.8, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   itemName: { flex: 1, paddingVertical: 14, justifyContent: 'center' },
-  choose: { minWidth: 48, minHeight: 42, alignItems: 'center', justifyContent: 'center' },
+  choose: { minWidth: 26, minHeight: 42, alignItems: 'center', justifyContent: 'center' },
   remove: { width: 34, height: 42, alignItems: 'center', justifyContent: 'center' },
   divider: { height: 1, marginLeft: 51, marginRight: 14 },
   empty: { borderWidth: 1, borderRadius: 17, padding: 22, gap: 8, marginTop: 8 },
