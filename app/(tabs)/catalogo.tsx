@@ -48,6 +48,7 @@ export default function CatalogScreen() {
   const [notice, setNotice] = useState('');
   const [manualSaving, setManualSaving] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [brandFilter, setBrandFilter] = useState<string | null>(null);
   useEffect(() => {
     const term = query.trim();
     if (typeStep) return;
@@ -58,6 +59,7 @@ export default function CatalogScreen() {
       setPage(1);
       setSearch(term);
       setNotice('');
+      setBrandFilter(null);
     }, 450);
     return () => clearTimeout(timer);
   }, [query, search, typeStep]);
@@ -78,6 +80,7 @@ export default function CatalogScreen() {
   const submit = () => { setProducts([]); setNotice(''); setPage(1); setSearch(query.trim()); setChoosingType(false); setRefresh(v => v + 1); };
   const chooseType = (type: string | null) => {
     setSelectedType(type);
+    setBrandFilter(null);
     const term = (typeof params.query === 'string' ? params.query : query).trim();
     const next = term;
     setQuery(next);
@@ -200,7 +203,14 @@ export default function CatalogScreen() {
       )}
       {!!notice && <View style={[styles.notice, { backgroundColor: colors.primarySoft }]}><AppText>{notice}</AppText></View>}
       {!typeStep && !!error && <View><AppText style={{ color: colors.danger }}>{error}</AppText><Pressable onPress={() => setRefresh(v => v + 1)}><AppText style={{ color: colors.primary }}>Tentar novamente</AppText></Pressable></View>}
-      {!typeStep && [...groups.entries()].map(([brand, variants]) => (
+      {!typeStep && groups.size > 1 && <View style={{ gap: 8 }}>
+        <AppText variant="caption" muted>Filtrar por marca</AppText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Pressable accessibilityRole="button" onPress={() => setBrandFilter(null)} style={[styles.chip, { borderColor: colors.border, backgroundColor: brandFilter === null ? colors.primarySoft : colors.surface }]}><AppText>Todas</AppText></Pressable>
+          {[...groups.keys()].map(brand => <Pressable key={brand} accessibilityRole="button" onPress={() => setBrandFilter(brand)} style={[styles.chip, { borderColor: colors.border, backgroundColor: brandFilter === brand ? colors.primarySoft : colors.surface }]}><AppText>{friendlyName(brand)}</AppText></Pressable>)}
+        </View>
+      </View>}
+      {!typeStep && [...groups.entries()].filter(([brand]) => !brandFilter || brandFilter === brand).map(([brand, variants]) => (
         <View key={brand} style={{ gap: 8 }}>
           <View style={styles.brandHeading}>
             <AppText variant="subtitle">{friendlyName(brand)}</AppText>
