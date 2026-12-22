@@ -8,7 +8,10 @@ type Props = { title: string; description: string };
 export function EmptyState({ title, description }: Props) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]} testID="empty-state">
+    <View
+      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      testID="empty-state"
+    >
       <View style={[styles.tag, { backgroundColor: colors.primarySoft }]}>
         <AppText variant="caption" style={[styles.tagText, { color: colors.primary }]}>
           EM PREPARAÇÃO

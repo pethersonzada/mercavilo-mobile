@@ -12,7 +12,11 @@ export function PrimaryButton({ title, onPress, accessibilityLabel }: Props) {
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: colors.primary }, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: colors.primary },
+        pressed && styles.pressed,
+      ]}
     >
       <AppText style={[styles.label, { color: isDark ? '#102518' : '#FFFFFF' }]}>{title}</AppText>
     </Pressable>

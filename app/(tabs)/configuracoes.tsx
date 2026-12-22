@@ -18,9 +18,25 @@ export default function SettingsScreen() {
       <AppText muted>Conectividade e armazenamento local</AppText>
       <AppText variant="subtitle">Aparência</AppText>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {(['system', 'light', 'dark'] as const).map(value => (
-          <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: preference === value }} onPress={() => change(value)} style={{ flex: 1, paddingVertical: 12, alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: preference === value ? colors.primary : colors.border, backgroundColor: preference === value ? colors.primarySoft : colors.surface }}>
-            <AppText style={{ fontWeight: preference === value ? '800' : '400' }}>{value === 'system' ? 'Sistema' : value === 'light' ? 'Claro' : 'Escuro'}</AppText>
+        {(['system', 'light', 'dark'] as const).map((value) => (
+          <Pressable
+            key={value}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: preference === value }}
+            onPress={() => change(value)}
+            style={{
+              flex: 1,
+              paddingVertical: 12,
+              alignItems: 'center',
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: preference === value ? colors.primary : colors.border,
+              backgroundColor: preference === value ? colors.primarySoft : colors.surface,
+            }}
+          >
+            <AppText style={{ fontWeight: preference === value ? '800' : '400' }}>
+              {value === 'system' ? 'Sistema' : value === 'light' ? 'Claro' : 'Escuro'}
+            </AppText>
           </Pressable>
         ))}
       </View>
