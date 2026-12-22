@@ -9,7 +9,8 @@ import { addShoppingItem, selectShoppingProduct } from '../../src/features/lists
 
 function friendlyName(name: string): string {
   const cleaned = name.replace(/\s+/g, ' ').trim().toLocaleLowerCase('pt-BR');
-  return cleaned.replace(/(^|[\s/-])([\p{L}])/gu, (_, space: string, letter: string) => space + letter.toLocaleUpperCase('pt-BR'));
+  const titled = cleaned.replace(/(^|[\s/-])([\p{L}])/gu, (_, space: string, letter: string) => space + letter.toLocaleUpperCase('pt-BR'));
+  return titled.replace(/\b(\d+(?:[.,]\d+)?)\s*(Kg|Gr|G|Ml|L)\b/gi, (_, amount: string, unit: string) => amount + ' ' + (unit.toLowerCase() === 'kg' ? 'kg' : unit.toLowerCase() === 'gr' ? 'g' : unit.toLowerCase()));
 }
 
 function typesFor(name: string): string[] {
