@@ -1,3 +1,4 @@
+import { useTheme } from '../../src/theme/ThemeProvider';
 import { Tabs } from 'expo-router';
 import { Text } from 'react-native';
 import { colors } from '../../src/theme/tokens';
@@ -25,6 +26,7 @@ function TabIcon({ name, color }: { name: TabIconName; color: string }) {
 }
 
 export default function TabsLayout() {
+  const { colors } = useTheme();
   return (
     <Tabs
       screenOptions={{
