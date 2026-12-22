@@ -6,6 +6,7 @@ import { AppText } from '../../src/components/AppText';
 import { Screen } from '../../src/components/Screen';
 import { searchProducts, type CatalogProduct } from '../../src/features/catalog/api';
 import { presentProduct, uniqueProductsById } from '../../src/features/catalog/presentation';
+import { matchesVariant } from '../../src/features/catalog/variants';
 import { addShoppingItem, selectShoppingProduct } from '../../src/features/lists/storage';
 
 function friendlyName(name: string): string {
@@ -108,27 +109,11 @@ export default function CatalogScreen() {
     setRefresh(v => v + 1);
   };
   const normalized = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-  const typeAliases: Record<string, string[]> = {
-    'Torrado e moído': ['torrado', 'moido', 'po de cafe'],
-    'Em grãos': ['graos', 'grao'],
-    'Sem lactose': ['sem lactose', 'zero lactose', 's/lactose'],
-    'Zero açúcar': ['zero acucar', 'sem acucar', 's/acucar'],
-    'Cápsulas': ['capsula', 'capsulas'],
-    'Cola': ['cola', 'coca', 'pepsi'],
-    'Guaraná': ['guarana'],
-    'Laranja': ['laranja'],
-    'Uva': ['uva'],
-    'Limão': ['limao', 'limonada', 'sprite'],
-    'Com guaraná': ['guarana'],
-  };
-  const typeTerms = selectedType ? (typeAliases[selectedType] ?? [selectedType]).map(normalized) : [];
-  const matchingType = selectedType && selectedType !== 'Outros'
-    ? products.filter(product => typeTerms.some(term => normalized(product.name).includes(term)))
-    : products;
-  const searchingMoreForType = query.trim() === search && !!selectedType && selectedType !== 'Outros' && matchingType.length === 0 && hasMore && page < 10000 && !error;
-  const visibleProducts = query.trim() !== search ? [] : selectedType && selectedType !== 'Outros' ? matchingType : products;
+  const matchingType = products.filter(product => matchesVariant(product, selectedType, availableTypes));
+  const searchingMoreForType = query.trim() === search && !!selectedType && matchingType.length === 0 && hasMore && page < 10000 && !error;
+  const visibleProducts = query.trim() !== search ? [] : selectedType ? matchingType : products;
   useEffect(() => {
-    if (!typeStep && query.trim() === search && selectedType && selectedType !== 'Outros' && !loading && !error && hasMore && loadedPage === page && page < 10000 && matchingType.length === 0) {
+    if (!typeStep && query.trim() === search && selectedType && !loading && !error && hasMore && loadedPage === page && page < 10000 && matchingType.length === 0) {
       setPage(current => current + 1);
     }
   }, [typeStep, query, search, selectedType, loading, error, hasMore, loadedPage, page, products.length, matchingType.length]);
