@@ -3,8 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: [feat/usable-catalog-offline-list]
-    paths:
-      - '.github/workflows/format-theme.yml'
 permissions:
   contents: write
 jobs:
@@ -21,13 +19,13 @@ jobs:
       - run: npm ci
       - name: Formatar código com Prettier
         run: |
-          npx prettier --write app/_layout.tsx 'app/(tabs)/configuracoes.tsx' src/components/AppText.tsx src/components/EmptyState.tsx src/components/InfrastructureStatus.tsx src/components/PrimaryButton.tsx src/components/Screen.tsx src/theme/ThemeProvider.tsx
+          npx prettier --write app src/components src/theme
           npm run format:check
       - name: Publicar correções de formatação
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add app/_layout.tsx 'app/(tabs)/configuracoes.tsx' src/components/AppText.tsx src/components/EmptyState.tsx src/components/InfrastructureStatus.tsx src/components/PrimaryButton.tsx src/components/Screen.tsx src/theme/ThemeProvider.tsx
+          git add app src/components src/theme
           if ! git diff --cached --quiet; then
             git commit -m 'style: format dark mode components with Prettier'
             git push origin HEAD:feat/usable-catalog-offline-list
