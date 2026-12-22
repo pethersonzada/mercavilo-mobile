@@ -21,6 +21,7 @@ function typesFor(name: string): string[] {
   if (key.includes('leite')) return ['Integral', 'Desnatado', 'Semidesnatado', 'Sem lactose', 'Outros'];
   if (key.includes('cafe')) return ['Torrado e moído', 'Solúvel', 'Em grãos', 'Cápsulas', 'Outros'];
   if (key.includes('acai')) return ['Tradicional', 'Zero açúcar', 'Com guaraná', 'Outros'];
+  if (key.includes('refrigerante')) return ['Cola', 'Guaraná', 'Laranja', 'Uva', 'Limão', 'Outros'];
   return [];
 }
 
@@ -113,6 +114,12 @@ export default function CatalogScreen() {
     'Sem lactose': ['sem lactose', 'zero lactose', 's/lactose'],
     'Zero açúcar': ['zero acucar', 'sem acucar', 's/acucar'],
     'Cápsulas': ['capsula', 'capsulas'],
+    'Cola': ['cola', 'coca', 'pepsi'],
+    'Guaraná': ['guarana'],
+    'Laranja': ['laranja'],
+    'Uva': ['uva'],
+    'Limão': ['limao', 'limonada', 'sprite'],
+    'Com guaraná': ['guarana'],
   };
   const typeTerms = selectedType ? (typeAliases[selectedType] ?? [selectedType]).map(normalized) : [];
   const matchingType = selectedType && selectedType !== 'Outros'
