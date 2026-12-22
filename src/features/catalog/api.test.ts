@@ -37,6 +37,15 @@ test('accepts a product with valid brand and category', async () => {
   );
 });
 
+test('sends a normalized variant as a server-side filter', async () => {
+  respond([product]);
+  await searchProducts('arroz', 2, 'Arbóreo');
+  expect(global.fetch).toHaveBeenCalledWith(
+    expect.stringContaining('search=arroz&page=2&limit=30&variant=Arb%C3%B3reo'),
+    expect.any(Object),
+  );
+});
+
 test('accepts a product without a registered brand or category', async () => {
   respond([{ ...product, brand: null, category: null }]);
   await expect(searchProducts('arroz')).resolves.toMatchObject({ items: [{ id: 'product-1' }] });
