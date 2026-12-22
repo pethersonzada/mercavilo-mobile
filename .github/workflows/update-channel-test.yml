@@ -67,16 +67,17 @@ jobs:
           set -euo pipefail
           cp android/app/build/outputs/apk/release/app-release.apk output/mercavilo.apk
           (cd output && sha256sum mercavilo.apk > mercavilo.apk.sha256)
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           BASE=output/mercavilo-base-0.1.0.apk
           NEXT=output/mercavilo.apk
           for APK in "$BASE" "$NEXT"; do
             unzip -Z1 "$APK" | grep -q '^assets/index.android.bundle$'
             unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/.*\.so$'
           done
-          aapt dump badging "$BASE" | grep "versionCode='1' versionName='0.1.0'"
-          aapt dump badging "$NEXT" | grep "versionCode='2' versionName='0.1.1'"
-          BASE_CERT=$(apksigner verify --print-certs "$BASE" | grep 'Signer #1 certificate SHA-256 digest:')
-          NEXT_CERT=$(apksigner verify --print-certs "$NEXT" | grep 'Signer #1 certificate SHA-256 digest:')
+          "$BUILD_TOOLS/aapt" dump badging "$BASE" | grep "versionCode='1' versionName='0.1.0'"
+          "$BUILD_TOOLS/aapt" dump badging "$NEXT" | grep "versionCode='2' versionName='0.1.1'"
+          BASE_CERT=$("$BUILD_TOOLS/apksigner" verify --print-certs "$BASE" | grep 'Signer #1 certificate SHA-256 digest:')
+          NEXT_CERT=$("$BUILD_TOOLS/apksigner" verify --print-certs "$NEXT" | grep 'Signer #1 certificate SHA-256 digest:')
           test "$BASE_CERT" = "$NEXT_CERT"
           (cd output && sha256sum -c mercavilo.apk.sha256)
           rm output/test-debug.keystore
