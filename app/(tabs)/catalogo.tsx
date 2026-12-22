@@ -115,7 +115,7 @@ export default function CatalogScreen() {
   const matchingType = selectedType && selectedType !== 'Outros'
     ? products.filter(product => typeTerms.some(term => normalized(product.name).includes(term)))
     : products;
-  const searchingMoreForType = !!selectedType && selectedType !== 'Outros' && matchingType.length === 0 && hasMore && page < 5;
+  const searchingMoreForType = !!selectedType && selectedType !== 'Outros' && matchingType.length === 0 && hasMore && page < 5 && !error;
   const visibleProducts = selectedType && selectedType !== 'Outros' ? matchingType : products;
   useEffect(() => {
     if (!typeStep && selectedType && selectedType !== 'Outros' && !loading && !error && hasMore && loadedPage === page && page < 5 && products.length > 0 && matchingType.length === 0) {
