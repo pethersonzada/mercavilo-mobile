@@ -79,21 +79,22 @@ def main() -> None:
     adb("install", "-r", "apk/app-release.apk", timeout=150)
     adb("shell", "am", "force-stop", PACKAGE)
     adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
-    wait_for("Mercavilo", limit=120)
-    adb("shell", "input", "swipe", "160", "520", "160", "200", "450")
-    wait_for("Banco no aparelho: Disponível", limit=100)
-    wait_for("Backend local: Disponível", limit=60)
+    wait_for("Olá, vamos às compras?", limit=120)
     screenshot("inicio")
     for label, test_id, expected, picture in (
-        ("Listas", "tab-listas", "Minha lista", "listas"),
-        ("Catálogo", "tab-catalogo", "Catálogo", "catalogo"),
+        ("Listas", "tab-listas", "Lista de compras", "listas"),
+        ("Catálogo", "tab-catalogo", "Encontrar produtos", "catalogo"),
         ("Histórico", "tab-historico", "Histórico em preparação", "historico"),
-        ("Ajustes", "tab-configuracoes", "Configurações", "configuracoes"),
-        ("Início", "tab-inicio", "Mercavilo", "inicio-retorno"),
+        ("Ajustes", "tab-configuracoes", "Aparência", "configuracoes"),
+        ("Início", "tab-inicio", "Olá, vamos às compras?", "inicio-retorno"),
     ):
         tap_tab(label, test_id)
         wait_for(expected, limit=25)
         screenshot(picture)
+    tap_tab("Ajustes", "tab-configuracoes")
+    tap_button("Diagnóstico e conectividade")
+    wait_for("Banco no aparelho: Disponível", limit=100)
+    wait_for("Backend local: Disponível", limit=60)
     # Desliga o NestJS para comprovar a navegação sem API real.
     pid = int(Path("backend.pid").read_text().strip())
     os.kill(pid, signal.SIGTERM)
@@ -106,17 +107,14 @@ def main() -> None:
     else:
         raise AssertionError("NestJS ainda responde após desligamento")
 
-    tap_tab("Ajustes", "tab-configuracoes")
-    wait_for("Configurações", limit=30)
     tap_button("Verificar novamente")
     wait_for("Backend local: Indisponível", limit=45)
-    adb("shell", "input", "swipe", "160", "520", "160", "200", "450")
     wait_for("Banco no aparelho: Disponível", limit=30)
     screenshot("api-desligada")
     for label, test_id, expected in (
-        ("Listas", "tab-listas", "Minha lista"),
-        ("Catálogo", "tab-catalogo", "Catálogo"),
-        ("Início", "tab-inicio", "Mercavilo"),
+        ("Listas", "tab-listas", "Lista de compras"),
+        ("Catálogo", "tab-catalogo", "Encontrar produtos"),
+        ("Início", "tab-inicio", "Olá, vamos às compras?"),
     ):
         tap_tab(label, test_id)
         wait_for(expected, limit=30)
