@@ -49,6 +49,7 @@ export default function CatalogScreen() {
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     const term = query.trim();
+    if (linkedItemId !== null && choosingType) return;
     if (term === search) return;
     const timer = setTimeout(() => {
       setProducts([]);
@@ -58,10 +59,10 @@ export default function CatalogScreen() {
       setNotice('');
     }, 450);
     return () => clearTimeout(timer);
-  }, [query, search]);
+  }, [query, search, linkedItemId, choosingType]);
   useFocusEffect(useCallback(() => { if (search.trim()) setRefresh(v => v + 1); }, [search]));
   useEffect(() => {
-    if (!search.trim()) { setProducts([]); setHasMore(false); setLoading(false); return; }
+    if (!search.trim() || (linkedItemId !== null && choosingType)) { setProducts([]); setHasMore(false); setLoading(false); return; }
     let active = true;
     setLoading(true);
     setError('');
@@ -72,7 +73,7 @@ export default function CatalogScreen() {
     }).catch((e: unknown) => { if (active) setError(e instanceof Error ? e.message : 'Erro de conexão.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [search, page, refresh]);
+  }, [search, page, refresh, linkedItemId, choosingType]);
   const submit = () => { setProducts([]); setNotice(''); setPage(1); setSearch(query.trim()); setChoosingType(false); setRefresh(v => v + 1); };
   const chooseType = (type: string | null) => {
     setSelectedType(type);
