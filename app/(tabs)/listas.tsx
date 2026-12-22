@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppText } from '../../src/components/AppText';
 import { Screen } from '../../src/components/Screen';
@@ -14,6 +14,7 @@ import { useTheme } from '../../src/theme/ThemeProvider';
 
 export default function ListsScreen() {
   const { colors, isDark } = useTheme();
+  const router = useRouter();
   const [items, setItems] = useState<ShoppingItem[]>([]);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -95,6 +96,9 @@ export default function ListsScreen() {
           <AppText style={item.checked ? { color: colors.muted, textDecorationLine: 'line-through' } : { color: colors.text }}>
             {item.name}
           </AppText>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={'Escolher marca de ' + item.name} onPress={() => router.push({ pathname: '/(tabs)/catalogo', params: { query: item.name, itemId: String(item.id) } })} style={styles.choose}>
+          <AppText variant="caption" style={{ color: colors.primary, fontWeight: '700' }}>{item.productId ? 'Alterar' : 'Marca'}</AppText>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -210,6 +214,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 58, paddingLeft: 15, paddingRight: 12, gap: 13 },
   check: { width: 23, height: 23, borderWidth: 1.8, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   itemName: { flex: 1, paddingVertical: 14, justifyContent: 'center' },
+  choose: { minWidth: 48, minHeight: 42, alignItems: 'center', justifyContent: 'center' },
   remove: { width: 34, height: 42, alignItems: 'center', justifyContent: 'center' },
   divider: { height: 1, marginLeft: 51, marginRight: 14 },
   empty: { borderWidth: 1, borderRadius: 17, padding: 22, gap: 8, marginTop: 8 },
