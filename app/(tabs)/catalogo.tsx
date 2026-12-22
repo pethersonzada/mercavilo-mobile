@@ -122,7 +122,7 @@ export default function CatalogScreen() {
   const add = async (product: CatalogProduct) => {
     try {
       if (linkedItemId !== null) {
-        await selectShoppingProduct(linkedItemId, product.id);
+        await selectShoppingProduct(linkedItemId, product.id, friendlyName(product.name));
         router.replace('/(tabs)/listas');
         return;
       }
