@@ -37,6 +37,15 @@ export default function ListsScreen() {
       setError('Não foi possível adicionar o produto.');
     }
   };
+  const reuse = async (item: ShoppingItem) => {
+    try {
+      await addShoppingItem(item.name, item.productId);
+      setName('');
+      await reload();
+    } catch {
+      setError('Não foi possível colocar o produto de volta na lista.');
+    }
+  };
   const toggle = async (item: ShoppingItem) => {
     try {
       await toggleShoppingItem(item.id, !item.checked);
@@ -63,6 +72,9 @@ export default function ListsScreen() {
   const pending = items.filter((item) => !item.checked);
   const total = items.length;
   const progress = total ? (purchased.length / total) * 100 : 0;
+  const suggestions = name.trim().length >= 2
+    ? purchased.filter((item) => item.name.toLocaleLowerCase('pt-BR').includes(name.trim().toLocaleLowerCase('pt-BR'))).slice(0, 4)
+    : [];
 
   const renderItem = (item: ShoppingItem, index: number, count: number) => (
     <View key={item.id}>
@@ -131,6 +143,19 @@ export default function ListsScreen() {
         </Pressable>
       </View>
 
+      {suggestions.length > 0 && (
+        <View style={{ gap: 8 }}>
+          <AppText variant="caption" muted>Você já comprou antes</AppText>
+          <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            {suggestions.map((item) => (
+              <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Adicionar novamente ' + item.name} onPress={() => void reuse(item)} style={styles.suggestion}>
+                <AppText style={{ flex: 1 }}>{item.name}</AppText>
+                <AppText style={{ color: colors.primary, fontWeight: '700' }}>Adicionar novamente</AppText>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      )}
       {!!error && <AppText style={{ color: colors.danger }}>{error}</AppText>}
 
       {total > 0 && (
@@ -175,6 +200,7 @@ export default function ListsScreen() {
 }
 
 const styles = StyleSheet.create({
+  suggestion: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 14, gap: 8 },
   composer: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 16, paddingLeft: 14, paddingRight: 5, minHeight: 54 },
   input: { flex: 1, height: 50, fontSize: 15, paddingVertical: 8 },
   add: { width: 43, height: 43, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
