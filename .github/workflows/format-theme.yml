@@ -28,5 +28,7 @@ jobs:
           git add app src/components src/theme src/features/lists/storage.test.ts src/features/catalog
           if ! git diff --cached --quiet; then
             git commit -m 'style: format dark mode components with Prettier'
+            git fetch origin feat/usable-catalog-offline-list
+            git rebase origin/feat/usable-catalog-offline-list
             git push origin HEAD:feat/usable-catalog-offline-list
           fi
