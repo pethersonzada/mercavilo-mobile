@@ -12,6 +12,11 @@ module.exports = function withUpdater(config) {
       permissions.push({ $: { 'android:name': 'android.permission.REQUEST_INSTALL_PACKAGES' } });
     }
     const app = manifest.application[0];
+    // Android blocks HTTP by default. Permit cleartext only in emulator builds
+    // explicitly configured to reach the local NestJS test server.
+    if (process.env.EXPO_PUBLIC_API_URL?.startsWith('http://10.0.2.2:')) {
+      app.$['android:usesCleartextTraffic'] = 'true';
+    }
     const providers = (app.provider ??= []);
     if (!providers.some((p) => p.$['android:authorities'] === 'br.com.mercavilo.mobile.updates')) {
       providers.push({
