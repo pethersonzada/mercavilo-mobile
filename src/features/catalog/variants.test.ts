@@ -2,13 +2,23 @@ import { matchesVariant } from './variants';
 import type { CatalogProduct } from './api';
 
 const product = (name: string): CatalogProduct => ({
-  id: name, name, searchName: name, quantity: null, unit: null,
-  category: null, brand: null, barcodes: [],
+  id: name,
+  name,
+  searchName: name,
+  quantity: null,
+  unit: null,
+  category: null,
+  brand: null,
+  barcodes: [],
 });
 
 test('filters soda by named flavor and recognizes aliases', () => {
-  expect(matchesVariant(product('Refrigerante Pepsi 2L'), 'Cola', ['Cola', 'Guaraná', 'Outros'])).toBe(true);
-  expect(matchesVariant(product('Refrigerante Guaraná 2L'), 'Cola', ['Cola', 'Guaraná', 'Outros'])).toBe(false);
+  expect(
+    matchesVariant(product('Refrigerante Pepsi 2L'), 'Cola', ['Cola', 'Guaraná', 'Outros']),
+  ).toBe(true);
+  expect(
+    matchesVariant(product('Refrigerante Guaraná 2L'), 'Cola', ['Cola', 'Guaraná', 'Outros']),
+  ).toBe(false);
 });
 
 test('Other variants exclude known types', () => {
@@ -19,6 +29,8 @@ test('Other variants exclude known types', () => {
 });
 
 test('matches accents and preserves unfiltered browsing', () => {
-  expect(matchesVariant(product('Açaí com Guarana'), 'Com guaraná', ['Com guaraná', 'Outros'])).toBe(true);
+  expect(
+    matchesVariant(product('Açaí com Guarana'), 'Com guaraná', ['Com guaraná', 'Outros']),
+  ).toBe(true);
   expect(matchesVariant(product('Produto'), null, ['Outros'])).toBe(true);
 });
