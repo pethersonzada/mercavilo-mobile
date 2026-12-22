@@ -92,12 +92,25 @@ def main() -> None:
         wait_for(expected, limit=25)
         screenshot(picture)
     tap_tab("Ajustes", "tab-configuracoes")
-    # A seção fica abaixo de Atualizações em telas menores: role antes de tocar.
-    for attempt in range(5):
-        if any(matches(node, "Diagnóstico e conectividade") for node in nodes()):
+    # Role dentro da área realmente visível, independentemente da resolução do emulador.
+    for attempt in range(8):
+        current = nodes()
+        if any(matches(node, "Diagnóstico e conectividade") for node in current):
             break
-        adb("shell", "input", "swipe", "500", "1450", "500", "450", "450")
+        scrollable = next((node for node in current if node.get("scrollable") == "true"), None)
+        if scrollable is None:
+            raise AssertionError("Área rolável de Ajustes não encontrada")
+        bounds = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", scrollable["bounds"])
+        if bounds is None:
+            raise AssertionError("Limites inválidos da área rolável de Ajustes")
+        x1, y1, x2, y2 = (int(value) for value in bounds.groups())
+        x = (x1 + x2) // 2
+        top = y1 + (y2 - y1) // 5
+        bottom = y2 - (y2 - y1) // 5
+        adb("shell", "input", "swipe", str(x), str(bottom), str(x), str(top), "400")
         time.sleep(1)
+    else:
+        raise AssertionError("Diagnóstico não encontrado após rolagem de Ajustes")
     tap_button("Diagnóstico e conectividade")
     wait_for("Banco no aparelho: Disponível", limit=100)
     wait_for("Backend local: Disponível", limit=60)
