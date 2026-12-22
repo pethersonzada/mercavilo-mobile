@@ -92,3 +92,18 @@ test('preserves the selected variant when reusing a purchased item', async () =>
     12,
   );
 });
+
+test('rejects a catalog identifier without a selected product label', async () => {
+  await expect(addShoppingItem('Arroz', 'product-1')).rejects.toThrow('Nome do produto selecionado inválido');
+  expect(runAsync).not.toHaveBeenCalled();
+});
+
+test('trims the catalog identifier and label before inserting', async () => {
+  await addShoppingItem('Arroz', ' product-1 ', ' Arroz branco 1 kg ');
+  expect(runAsync).toHaveBeenCalledWith(
+    expect.stringContaining('INSERT INTO shopping_items'),
+    'Arroz',
+    'product-1',
+    'Arroz branco 1 kg',
+  );
+});
