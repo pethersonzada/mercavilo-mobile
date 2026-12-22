@@ -6,7 +6,7 @@ import { AppText } from '../../src/components/AppText';
 import { Screen } from '../../src/components/Screen';
 import { searchProducts, type CatalogProduct } from '../../src/features/catalog/api';
 import { presentProduct, uniqueProductsById } from '../../src/features/catalog/presentation';
-import { matchesVariant, variantAliases } from '../../src/features/catalog/variants';
+import { matchesVariant } from '../../src/features/catalog/variants';
 import { addShoppingItem, selectShoppingProduct } from '../../src/features/lists/storage';
 
 const MAX_AUTO_VARIANT_PAGES = 5;
@@ -34,7 +34,7 @@ export default function CatalogScreen() {
   const router = useRouter();
   const linkedItemId = typeof params.itemId === 'string' && /^\d+$/.test(params.itemId) ? Number(params.itemId) : null;
   const [selectedType, setSelectedType] = useState<string | null>(null);
-  const serverVariant = selectedType && selectedType !== 'Outros' && !variantAliases[selectedType] ? selectedType : undefined;
+  const serverVariant = selectedType && selectedType !== 'Outros' ? selectedType : undefined;
   const [choosingType, setChoosingType] = useState(true);
   useEffect(() => {
     if (typeof params.query === 'string' && params.query.trim()) {
