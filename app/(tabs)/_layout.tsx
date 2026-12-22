@@ -1,6 +1,7 @@
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type TabIconName = 'home' | 'lists' | 'catalog' | 'history' | 'settings';
 
@@ -136,18 +137,21 @@ function TabIcon({ name, color }: { name: TabIconName; color: string }) {
 
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontWeight: '600', fontSize: 11, marginTop: 2 },
+        tabBarLabelStyle: { fontWeight: '600', fontSize: 11, marginTop: 3, marginBottom: 2 },
+        tabBarItemStyle: { paddingVertical: 3 },
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
-          height: 64,
-          paddingTop: 6,
+          height: 62 + Math.max(insets.bottom, 12),
+          paddingTop: 8,
+          paddingBottom: Math.max(insets.bottom, 12),
         },
       }}
     >
