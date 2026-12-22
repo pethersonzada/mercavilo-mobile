@@ -94,7 +94,9 @@ test('preserves the selected variant when reusing a purchased item', async () =>
 });
 
 test('rejects a catalog identifier without a selected product label', async () => {
-  await expect(addShoppingItem('Arroz', 'product-1')).rejects.toThrow('Nome do produto selecionado inválido');
+  await expect(addShoppingItem('Arroz', 'product-1')).rejects.toThrow(
+    'Nome do produto selecionado inválido',
+  );
   expect(runAsync).not.toHaveBeenCalled();
 });
 
