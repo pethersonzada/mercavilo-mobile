@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppText } from '../../src/components/AppText';
 import { Screen } from '../../src/components/Screen';
 import { addShoppingItem, deleteShoppingItem, getShoppingItems, toggleShoppingItem, type ShoppingItem } from '../../src/features/lists/storage';
-import { colors, radii, spacing } from '../../src/theme/tokens';
 
 export default function ListsScreen() {
   const { colors, isDark } = useTheme();
@@ -29,36 +28,56 @@ export default function ListsScreen() {
     try { await deleteShoppingItem(item.id); await reload(); }
     catch { setError('Não foi possível excluir o item.'); }
   };
+  const done = items.filter(item => !!item.checked).length;
   return (
     <Screen>
-      <AppText variant="title">Minha lista</AppText>
-      <AppText muted>Os itens ficam salvos no aparelho e funcionam sem internet.</AppText>
-      <TextInput testID="list-item-input" value={name} onChangeText={setName} onSubmitEditing={() => void add()} returnKeyType="done" placeholder="Adicionar produto" style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]} placeholderTextColor={colors.muted} />
-      <Pressable accessibilityRole="button" onPress={() => void add()} style={[styles.button, { backgroundColor: colors.primary }]}><AppText style={[styles.buttonText, { color: isDark ? '#102518' : '#FFFFFF' }]}>Adicionar</AppText></Pressable>
-      {!!error && <AppText style={[styles.error, { color: colors.danger }]}>{error}</AppText>}
-      {items.length === 0 && <AppText muted>Sua lista está vazia. Adicione um produto ou escolha no catálogo.</AppText>}
+      <AppText variant="title" style={{ fontSize: 28 }}>Lista de compras</AppText>
+      <AppText muted>{items.length === 0 ? 'Sua lista começa aqui.' : done + ' de ' + items.length + ' itens comprados'}</AppText>
+      {items.length > 0 && <View style={{ height: 6, backgroundColor: colors.border, borderRadius: 6, overflow: 'hidden' }}><View style={{ width: (done / items.length * 100) + '%', height: 6, backgroundColor: colors.primary }} /></View>}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <TextInput
+          testID="list-item-input"
+          accessibilityLabel="Nome do produto"
+          value={name}
+          onChangeText={setName}
+          onSubmitEditing={() => void add()}
+          returnKeyType="done"
+          placeholder="O que falta comprar?"
+          style={[styles.input, { flex: 1, backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+          placeholderTextColor={colors.muted}
+        />
+        <Pressable accessibilityRole="button" accessibilityLabel="Adicionar produto" onPress={() => void add()} style={[styles.add, { backgroundColor: colors.primary }]}>
+          <AppText style={{ color: isDark ? '#102518' : '#FFFFFF', fontWeight: '800', fontSize: 23 }}>+</AppText>
+        </Pressable>
+      </View>
+      {!!error && <AppText style={{ color: colors.danger }}>{error}</AppText>}
+      {items.length === 0 && (
+        <View style={[styles.empty, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <AppText variant="subtitle">Sua lista está vazia</AppText>
+          <AppText muted>Adicione um produto acima ou encontre itens no catálogo. Sua lista funciona sem internet.</AppText>
+        </View>
+      )}
+      {items.length > 0 && <AppText variant="subtitle">Itens da lista</AppText>}
       {items.map(item => (
-        <View key={item.id} style={[styles.item, { backgroundColor: colors.surface }]}>
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!item.checked }} onPress={() => void toggle(item)} style={styles.check}>
-            <AppText style={[styles.checkText, { color: colors.primary }]}>{item.checked ? '☑' : '☐'}</AppText>
+        <View key={item.id} style={[styles.item, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!item.checked }} onPress={() => void toggle(item)} style={[styles.check, { borderColor: colors.primary, backgroundColor: item.checked ? colors.primary : 'transparent' }]}>
+            {item.checked && <AppText style={{ color: isDark ? '#102518' : '#FFFFFF', fontWeight: '800' }}>✓</AppText>}
           </Pressable>
-          <Pressable onPress={() => void toggle(item)} style={styles.itemName}><AppText style={item.checked ? [styles.done, { color: colors.muted }] : undefined}>{item.name}</AppText></Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={'Excluir ' + item.name} onPress={() => void remove(item)}><AppText style={[styles.delete, { color: colors.danger }]}>Excluir</AppText></Pressable>
+          <Pressable onPress={() => void toggle(item)} style={{ flex: 1, paddingVertical: 6 }}>
+            <AppText style={item.checked ? { textDecorationLine: 'line-through', color: colors.muted } : undefined}>{item.name}</AppText>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Excluir ' + item.name} onPress={() => void remove(item)} style={{ padding: 8 }}>
+            <AppText variant="caption" style={{ color: colors.danger }}>Excluir</AppText>
+          </Pressable>
         </View>
       ))}
-      {items.length > 0 && <AppText variant="caption" muted>{items.filter(item => !!item.checked).length} de {items.length} concluídos</AppText>}
     </Screen>
   );
 }
 const styles = StyleSheet.create({
-  input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: spacing.md, fontSize: 16, color: colors.text },
-  button: { backgroundColor: colors.primary, borderRadius: radii.md, padding: spacing.md, alignItems: 'center' },
-  buttonText: { color: colors.surface, fontWeight: '700' },
-  item: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radii.md, padding: spacing.md, gap: spacing.sm },
-  check: { padding: spacing.xs },
-  checkText: { fontSize: 24, color: colors.primary },
-  itemName: { flex: 1 },
-  done: { textDecorationLine: 'line-through', color: colors.muted },
-  delete: { color: colors.danger, fontSize: 13 },
-  error: { color: colors.danger },
+  input: { borderWidth: 1, borderRadius: 14, height: 50, paddingHorizontal: 14, fontSize: 15 },
+  add: { width: 52, height: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
+  empty: { borderWidth: 1, borderRadius: 18, padding: 22, gap: 10, marginTop: 12 },
+  item: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 14, padding: 12, gap: 12 },
+  check: { width: 25, height: 25, borderWidth: 2, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
 });
