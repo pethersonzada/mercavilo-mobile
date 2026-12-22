@@ -100,7 +100,7 @@ def main() -> None:
         scrollable = next((node for node in current if node.get("scrollable") == "true"), None)
         if scrollable is None:
             raise AssertionError("Área rolável de Ajustes não encontrada")
-        bounds = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", scrollable["bounds"])
+        bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", scrollable["bounds"])
         if bounds is None:
             raise AssertionError("Limites inválidos da área rolável de Ajustes")
         x1, y1, x2, y2 = (int(value) for value in bounds.groups())
