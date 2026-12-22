@@ -107,7 +107,7 @@ export default function CatalogScreen() {
     ? products.filter(product => typeTerms.some(term => normalized(product.name).includes(term)))
     : products;
   const searchingMoreForType = !!selectedType && selectedType !== 'Outros' && matchingType.length === 0 && hasMore && page < 5;
-  const visibleProducts = matchingType.length > 0 ? matchingType : searchingMoreForType ? [] : products;
+  const visibleProducts = selectedType && selectedType !== 'Outros' ? matchingType : products;
   useEffect(() => {
     if (!typeStep && selectedType && selectedType !== 'Outros' && !loading && !error && hasMore && loadedPage === page && page < 5 && products.length > 0 && matchingType.length === 0) {
       setPage(current => current + 1);
@@ -254,7 +254,7 @@ export default function CatalogScreen() {
       ))}
       {!typeStep && (loading || searchingMoreForType) && <ActivityIndicator color={colors.primary} />}
       {!typeStep && !loading && !searchingMoreForType && !!search && !error && visibleProducts.length === 0 && <AppText muted>Nenhum resultado. Tente um nome mais simples.</AppText>}
-      {!typeStep && !loading && !searchingMoreForType && !!selectedType && products.length > 0 && matchingType.length === 0 && <AppText muted>Ainda não encontramos esse tipo nos resultados carregados. Você pode carregar mais opções ou pesquisar pelo nome.</AppText>}
+      {!typeStep && !loading && !searchingMoreForType && !!selectedType && products.length > 0 && matchingType.length === 0 && <AppText muted>Esse tipo não apareceu nos resultados consultados. Tente outro tipo ou pesquise pelo nome.</AppText>}
       {!typeStep && !loading && !error && hasMore && <Pressable accessibilityRole="button" onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, borderWidth: 1 }]}><AppText style={{ color: colors.primary, textAlign: 'center', fontWeight: '700' }}>Mostrar mais produtos</AppText></Pressable>}
     </Screen>
   );
