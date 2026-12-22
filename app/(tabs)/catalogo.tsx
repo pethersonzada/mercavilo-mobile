@@ -166,7 +166,7 @@ export default function CatalogScreen() {
           testID="catalog-search"
           accessibilityLabel="Pesquisar produtos"
           value={query}
-          onChangeText={setQuery}
+          onChangeText={value => { setQuery(value); setSelectedType(null); setBrandFilter(null); }}
           onSubmitEditing={submit}
           returnKeyType="search"
           autoCorrect={false}
