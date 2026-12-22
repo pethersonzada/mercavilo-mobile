@@ -88,7 +88,7 @@ export default function CatalogScreen() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [search, page, refresh, typeStep]);
-  const submit = () => { setLoadedPage(0); setProducts([]); setNotice(''); setPage(1); setSearch(query.trim()); setChoosingType(false); setRefresh(v => v + 1); };
+  const submit = () => { latestQuery.current = query; setLoadedPage(0); setProducts([]); setNotice(''); setPage(1); setSearch(query.trim()); setChoosingType(false); setRefresh(v => v + 1); };
   const chooseType = (type: string | null) => {
     setSelectedType(type);
     setBrandFilter(null);
