@@ -81,7 +81,7 @@ export default function CatalogScreen() {
     searchProducts(search, page).then(result => {
       if (!active || latestQuery.current.trim() !== search) return;
       setProducts(current => uniqueProductsById(page === 1 ? result.items : [...current, ...result.items]));
-      setHasMore(result.hasMore);
+      setHasMore(result.hasMore && result.items.length > 0);
       setLoadedPage(page);
     }).catch((e: unknown) => {
       if (active && latestQuery.current.trim() === search) {
@@ -125,10 +125,10 @@ export default function CatalogScreen() {
   const matchingType = selectedType && selectedType !== 'Outros'
     ? products.filter(product => typeTerms.some(term => normalized(product.name).includes(term)))
     : products;
-  const searchingMoreForType = query.trim() === search && !!selectedType && selectedType !== 'Outros' && matchingType.length === 0 && hasMore && page < 5 && !error;
+  const searchingMoreForType = query.trim() === search && !!selectedType && selectedType !== 'Outros' && matchingType.length === 0 && hasMore && page < 10000 && !error;
   const visibleProducts = query.trim() !== search ? [] : selectedType && selectedType !== 'Outros' ? matchingType : products;
   useEffect(() => {
-    if (!typeStep && query.trim() === search && selectedType && selectedType !== 'Outros' && !loading && !error && hasMore && loadedPage === page && page < 5 && products.length > 0 && matchingType.length === 0) {
+    if (!typeStep && query.trim() === search && selectedType && selectedType !== 'Outros' && !loading && !error && hasMore && loadedPage === page && page < 10000 && matchingType.length === 0) {
       setPage(current => current + 1);
     }
   }, [typeStep, query, search, selectedType, loading, error, hasMore, loadedPage, page, products.length, matchingType.length]);
