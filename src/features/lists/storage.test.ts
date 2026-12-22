@@ -10,7 +10,12 @@ const runAsync = jest.fn();
 
 beforeEach(() => {
   jest.clearAllMocks();
-  (getLocalDatabase as jest.Mock).mockResolvedValue({ execAsync, getAllAsync, getFirstAsync, runAsync });
+  (getLocalDatabase as jest.Mock).mockResolvedValue({
+    execAsync,
+    getAllAsync,
+    getFirstAsync,
+    runAsync,
+  });
   getAllAsync.mockResolvedValue([{ name: 'id' }, { name: 'selected_product_name' }]);
   getFirstAsync.mockResolvedValue(null);
   runAsync.mockResolvedValue({ changes: 1 });
@@ -21,9 +26,16 @@ test('reuses an existing list item when a catalog product is selected', async ()
   await addShoppingItem('Arroz', 'product-1', 'Arroz branco 1 kg');
   expect(runAsync).toHaveBeenCalledWith(
     expect.stringContaining('UPDATE shopping_items SET checked = 0, product_id = ?'),
-    'product-1', 'Arroz branco 1 kg', 12,
+    'product-1',
+    'Arroz branco 1 kg',
+    12,
   );
-  expect(runAsync).not.toHaveBeenCalledWith(expect.stringContaining('INSERT INTO'), expect.anything(), expect.anything(), expect.anything());
+  expect(runAsync).not.toHaveBeenCalledWith(
+    expect.stringContaining('INSERT INTO'),
+    expect.anything(),
+    expect.anything(),
+    expect.anything(),
+  );
 });
 
 test('preserves existing selection when a generic item is added again', async () => {
@@ -36,17 +48,23 @@ test('stores the selected variant without creating a new list item', async () =>
   await selectShoppingProduct(12, 'product-1', 'Arroz integral 1 kg');
   expect(runAsync).toHaveBeenCalledWith(
     expect.stringContaining('UPDATE shopping_items SET product_id = ?, selected_product_name = ?'),
-    'product-1', 'Arroz integral 1 kg', 12,
+    'product-1',
+    'Arroz integral 1 kg',
+    12,
   );
 });
 
 test('reports when the original item no longer exists', async () => {
   runAsync.mockResolvedValue({ changes: 0 });
-  await expect(selectShoppingProduct(12, 'product-1', 'Arroz branco')).rejects.toThrow('Item não encontrado');
+  await expect(selectShoppingProduct(12, 'product-1', 'Arroz branco')).rejects.toThrow(
+    'Item não encontrado',
+  );
 });
 
 test('migrates old lists to include the selected product name', async () => {
   getAllAsync.mockResolvedValueOnce([{ name: 'id' }, { name: 'product_id' }]);
   await getShoppingItems();
-  expect(execAsync).toHaveBeenCalledWith('ALTER TABLE shopping_items ADD COLUMN selected_product_name TEXT');
+  expect(execAsync).toHaveBeenCalledWith(
+    'ALTER TABLE shopping_items ADD COLUMN selected_product_name TEXT',
+  );
 });
