@@ -88,9 +88,10 @@ export default function CatalogScreen() {
     setRefresh(v => v + 1);
   };
   const normalized = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-  const visibleProducts = selectedType && selectedType !== 'Outros'
+  const matchingType = selectedType && selectedType !== 'Outros'
     ? products.filter(product => normalized(product.name).includes(normalized(selectedType)))
     : products;
+  const visibleProducts = matchingType.length > 0 ? matchingType : products;
   const sortedProducts = [...visibleProducts].sort((a, b) => {
     const term = normalized(search);
     const rank = (product: CatalogProduct) => {
@@ -225,6 +226,7 @@ export default function CatalogScreen() {
       ))}
       {!typeStep && loading && <ActivityIndicator color={colors.primary} />}
       {!typeStep && !loading && !!search && !error && visibleProducts.length === 0 && <AppText muted>Nenhum resultado. Tente um nome mais simples.</AppText>}
+      {!typeStep && !loading && !!selectedType && products.length > 0 && matchingType.length === 0 && <AppText muted>Não encontramos esse tipo nesta página. Veja outras opções ou pesquise pelo nome.</AppText>}
       {!typeStep && !loading && !error && hasMore && <Pressable accessibilityRole="button" onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, borderWidth: 1 }]}><AppText style={{ color: colors.primary, textAlign: 'center', fontWeight: '700' }}>Mostrar mais produtos</AppText></Pressable>}
     </Screen>
   );
