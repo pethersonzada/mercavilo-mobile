@@ -8,16 +8,35 @@ import { searchProducts, type CatalogProduct } from '../../src/features/catalog/
 import { addShoppingItem, selectShoppingProduct } from '../../src/features/lists/storage';
 
 function friendlyName(name: string): string {
-  const cleaned = name.replace(/\\s+/g, ' ').trim().toLocaleLowerCase('pt-BR');
-  return cleaned.replace(/(^|[\\s/-])([\\p{L}])/gu, (_, space: string, letter: string) => space + letter.toLocaleUpperCase('pt-BR'));
+  const cleaned = name.replace(/\s+/g, ' ').trim().toLocaleLowerCase('pt-BR');
+  return cleaned.replace(/(^|[\s/-])([\p{L}])/gu, (_, space: string, letter: string) => space + letter.toLocaleUpperCase('pt-BR'));
+}
+
+function typesFor(name: string): string[] {
+  const key = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  if (key.includes('arroz')) return ['Branco', 'Integral', 'Parboilizado', 'Arbóreo', 'Outros'];
+  if (key.includes('feijao')) return ['Carioca', 'Preto', 'Fradinho', 'Branco', 'Outros'];
+  if (key.includes('leite')) return ['Integral', 'Desnatado', 'Semidesnatado', 'Sem lactose', 'Outros'];
+  if (key.includes('cafe')) return ['Torrado e moído', 'Solúvel', 'Em grãos', 'Cápsulas', 'Outros'];
+  if (key.includes('acai')) return ['Tradicional', 'Zero açúcar', 'Com guaraná', 'Outros'];
+  return [];
 }
 
 export default function CatalogScreen() {
   const { colors, isDark } = useTheme();
   const params = useLocalSearchParams<{ query?: string; itemId?: string }>();
   const router = useRouter();
-  const linkedItemId = typeof params.itemId === 'string' && /^\\d+$/.test(params.itemId) ? Number(params.itemId) : null;
-  useEffect(() => { if (typeof params.query === 'string' && params.query.trim()) setQuery(params.query.trim()); }, [params.query]);
+  const linkedItemId = typeof params.itemId === 'string' && /^\d+$/.test(params.itemId) ? Number(params.itemId) : null;
+  const [selectedType, setSelectedType] = useState<string | null>(null);
+  const [choosingType, setChoosingType] = useState(true);
+  const availableTypes = typesFor(typeof params.query === 'string' ? params.query : '');
+  useEffect(() => {
+    if (typeof params.query === 'string' && params.query.trim()) {
+      setQuery(params.query.trim());
+      setSelectedType(null);
+      setChoosingType(true);
+    }
+  }, [params.query, params.itemId]);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [products, setProducts] = useState<CatalogProduct[]>([]);
@@ -54,7 +73,18 @@ export default function CatalogScreen() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [search, page, refresh]);
-  const submit = () => { setProducts([]); setNotice(''); setPage(1); setSearch(query.trim()); setRefresh(v => v + 1); };
+  const submit = () => { setProducts([]); setNotice(''); setPage(1); setSearch(query.trim()); setChoosingType(false); setRefresh(v => v + 1); };
+  const chooseType = (type: string | null) => {
+    setSelectedType(type);
+    const term = (typeof params.query === 'string' ? params.query : query).trim();
+    const next = type && type !== 'Outros' ? term + ' ' + type : term;
+    setQuery(next);
+    setSearch(next);
+    setProducts([]);
+    setPage(1);
+    setChoosingType(false);
+    setRefresh(v => v + 1);
+  };
   const normalized = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
   const sortedProducts = [...products].sort((a, b) => {
     const term = normalized(search);
@@ -100,9 +130,29 @@ export default function CatalogScreen() {
   }
   return (
     <Screen>
-      <AppText variant="title" style={{ fontSize: 28 }}>Catálogo</AppText>
-      <AppText muted>{linkedItemId !== null ? 'Escolha a marca para o item da sua lista.' : 'Encontre marcas e embalagens.'}</AppText>
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      <AppText variant="title" style={{ fontSize: 28 }}>{linkedItemId !== null ? friendlyName(typeof params.query === 'string' ? params.query : query) : 'Catálogo'}</AppText>
+      <AppText muted>{linkedItemId !== null ? 'Escolha o tipo e depois a marca. Sua lista continua com um único item.' : 'Encontre marcas e embalagens.'}</AppText>
+      {linkedItemId !== null && !choosingType && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Voltar aos tipos" onPress={() => { setChoosingType(true); setSelectedType(null); setProducts([]); setSearch(''); }}>
+          <AppText style={{ color: colors.primary, fontWeight: '700' }}>‹ Tipos de produto</AppText>
+        </Pressable>
+      )}
+      {linkedItemId !== null && choosingType && (
+        <View style={{ gap: 10 }}>
+          <AppText variant="subtitle">Qual tipo você procura?</AppText>
+          {availableTypes.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {availableTypes.map(type => (
+              <Pressable key={type} accessibilityRole="button" accessibilityLabel={'Tipo ' + type} onPress={() => chooseType(type)} style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <AppText>{type}</AppText>
+              </Pressable>
+            ))}
+          </View>}
+          <Pressable accessibilityRole="button" accessibilityLabel="Ver todos os tipos e marcas" onPress={() => chooseType(null)} style={[styles.manual, { backgroundColor: colors.primarySoft }]}>
+            <AppText style={{ color: colors.primary, fontWeight: '700' }}>Ver todos os produtos e marcas ›</AppText>
+          </Pressable>
+        </View>
+      )}
+      {(linkedItemId === null || !choosingType) && <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <TextInput
           testID="catalog-search"
           accessibilityLabel="Pesquisar produtos"
@@ -118,8 +168,8 @@ export default function CatalogScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel="Buscar produtos" onPress={submit} style={[styles.searchButton, { backgroundColor: colors.primary }]}>
           <AppText style={{ color: isDark ? '#102518' : '#FFFFFF', fontWeight: '700' }}>Buscar</AppText>
         </Pressable>
-      </View>
-      {!search && !query.trim() && (
+      </View>}
+      {!search && !query.trim() && linkedItemId === null && (
         <>
           <AppText variant="subtitle">Buscas rápidas</AppText>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -132,7 +182,7 @@ export default function CatalogScreen() {
 
         </>
       )}
-      {!!search && <AppText variant="subtitle">Resultados para “{search}”</AppText>}
+      {!!search && !choosingType && <AppText variant="subtitle">{selectedType ? friendlyName(selectedType) + ' · ' : ''}Marcas e embalagens</AppText>}
       {!!query.trim() && linkedItemId === null && (
         <Pressable accessibilityRole="button" accessibilityLabel={'Adicionar ' + query.trim() + ' sem catálogo'} disabled={manualSaving} onPress={() => void addManual()} style={[styles.manual, { backgroundColor: colors.primarySoft }]}>
           <View style={{ flex: 1, gap: 3 }}>
@@ -144,7 +194,7 @@ export default function CatalogScreen() {
       )}
       {!!notice && <View style={[styles.notice, { backgroundColor: colors.primarySoft }]}><AppText>{notice}</AppText></View>}
       {!!error && <View><AppText style={{ color: colors.danger }}>{error}</AppText><Pressable onPress={() => setRefresh(v => v + 1)}><AppText style={{ color: colors.primary }}>Tentar novamente</AppText></Pressable></View>}
-      {[...groups.entries()].map(([brand, variants]) => (
+      {!choosingType && [...groups.entries()].map(([brand, variants]) => (
         <View key={brand} style={{ gap: 8 }}>
           <View style={styles.brandHeading}>
             <AppText variant="subtitle">{friendlyName(brand)}</AppText>
@@ -168,9 +218,9 @@ export default function CatalogScreen() {
           </View>
         </View>
       ))}
-      {loading && <ActivityIndicator color={colors.primary} />}
-      {!loading && !!search && !error && products.length === 0 && <AppText muted>Nenhum resultado. Tente um nome mais simples.</AppText>}
-      {!loading && !error && hasMore && <Pressable accessibilityRole="button" onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, borderWidth: 1 }]}><AppText style={{ color: colors.primary, textAlign: 'center', fontWeight: '700' }}>Mostrar mais produtos</AppText></Pressable>}
+      {!choosingType && loading && <ActivityIndicator color={colors.primary} />}
+      {!choosingType && !loading && !!search && !error && products.length === 0 && <AppText muted>Nenhum resultado. Tente um nome mais simples.</AppText>}
+      {!choosingType && !loading && !error && hasMore && <Pressable accessibilityRole="button" onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, borderWidth: 1 }]}><AppText style={{ color: colors.primary, textAlign: 'center', fontWeight: '700' }}>Mostrar mais produtos</AppText></Pressable>}
     </Screen>
   );
 }
