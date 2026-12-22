@@ -80,12 +80,13 @@ def main() -> None:
     adb("shell", "am", "force-stop", PACKAGE)
     adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
     wait_for("Mercavilo", limit=120)
+    adb("shell", "input", "swipe", "160", "520", "160", "200", "450")
     wait_for("Banco no aparelho: Disponível", limit=100)
     wait_for("Backend local: Disponível", limit=60)
     screenshot("inicio")
     for label, test_id, expected, picture in (
-        ("Listas", "tab-listas", "Listas em preparação", "listas"),
-        ("Catálogo", "tab-catalogo", "Catálogo em preparação", "catalogo"),
+        ("Listas", "tab-listas", "Minha lista", "listas"),
+        ("Catálogo", "tab-catalogo", "Catálogo", "catalogo"),
         ("Histórico", "tab-historico", "Histórico em preparação", "historico"),
         ("Ajustes", "tab-configuracoes", "Configurações", "configuracoes"),
         ("Início", "tab-inicio", "Mercavilo", "inicio-retorno"),
@@ -109,11 +110,12 @@ def main() -> None:
     wait_for("Configurações", limit=30)
     tap_button("Verificar novamente")
     wait_for("Backend local: Indisponível", limit=45)
+    adb("shell", "input", "swipe", "160", "520", "160", "200", "450")
     wait_for("Banco no aparelho: Disponível", limit=30)
     screenshot("api-desligada")
     for label, test_id, expected in (
-        ("Listas", "tab-listas", "Listas em preparação"),
-        ("Catálogo", "tab-catalogo", "Catálogo em preparação"),
+        ("Listas", "tab-listas", "Minha lista"),
+        ("Catálogo", "tab-catalogo", "Catálogo"),
         ("Início", "tab-inicio", "Mercavilo"),
     ):
         tap_tab(label, test_id)

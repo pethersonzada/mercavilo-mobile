@@ -1,0 +1,103 @@
+name: Teste real do canal de atualizações
+
+on:
+  push:
+    branches: [feat/usable-catalog-offline-list]
+    paths:
+      - '.github/workflows/update-channel-test.yml'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: write
+
+jobs:
+  publicar-par-de-teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_API_URL: https://mercavilo-api.onrender.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: npm ci
+      - name: Gerar Android para a versão base 0.1.0
+        run: npx expo prebuild --platform android --no-install --non-interactive
+      - name: Compilar APK base
+        working-directory: android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon --max-workers=2
+      - name: Guardar base e chave de assinatura de teste
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          cp android/app/build/outputs/apk/release/app-release.apk output/mercavilo-base-0.1.0.apk
+          cp android/app/debug.keystore output/test-debug.keystore
+      - name: Alterar versão para 0.1.1
+        shell: bash
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+          config.expo.version = '0.1.1';
+          config.expo.android.versionCode = 2;
+          fs.writeFileSync('app.json', JSON.stringify(config, null, 2) + '\n');
+          NODE
+      - name: Regenerar Android preservando assinatura
+        shell: bash
+        run: |
+          npx expo prebuild --platform android --clean --no-install --non-interactive
+          cp output/test-debug.keystore android/app/debug.keystore
+      - name: Compilar atualização 0.1.1
+        working-directory: android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon --max-workers=2
+      - name: Verificar versões, assinaturas e checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp android/app/build/outputs/apk/release/app-release.apk output/mercavilo.apk
+          (cd output && sha256sum mercavilo.apk > mercavilo.apk.sha256)
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          BASE=output/mercavilo-base-0.1.0.apk
+          NEXT=output/mercavilo.apk
+          for APK in "$BASE" "$NEXT"; do
+            unzip -Z1 "$APK" | grep -q '^assets/index.android.bundle$'
+            unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/.*\.so$'
+          done
+          "$BUILD_TOOLS/aapt" dump badging "$BASE" | grep "versionCode='1' versionName='0.1.0'"
+          "$BUILD_TOOLS/aapt" dump badging "$NEXT" | grep "versionCode='2' versionName='0.1.1'"
+          BASE_CERT=$("$BUILD_TOOLS/apksigner" verify --print-certs "$BASE" | grep -i "certificate SHA-256 digest:" | head -1)
+          NEXT_CERT=$("$BUILD_TOOLS/apksigner" verify --print-certs "$NEXT" | grep -i "certificate SHA-256 digest:" | head -1)
+          echo "Base cert: $BASE_CERT"
+          echo "Update cert: $NEXT_CERT"
+          test -n "$BASE_CERT" && test -n "$NEXT_CERT"
+          test "$BASE_CERT" = "$NEXT_CERT"
+          (cd output && sha256sum -c mercavilo.apk.sha256)
+          rm output/test-debug.keystore
+      - name: Publicar APK base para instalação inicial
+        uses: actions/upload-artifact@v4
+        with:
+          name: mercavilo-base-para-testar-atualizacao
+          path: output/mercavilo-base-0.1.0.apk
+          retention-days: 14
+      - name: Publicar release 0.1.1 no GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v0.1.1 >/dev/null 2>&1; then
+            echo "Release v0.1.1 já existe; evitando sobrescrever um APK publicado."
+            exit 1
+          fi
+          gh release create v0.1.1 output/mercavilo.apk output/mercavilo.apk.sha256 --target "$GITHUB_SHA" --title 'Mercavilo 0.1.1 (teste do atualizador)' --notes 'Versão de teste para validar a atualização de 0.1.0 para 0.1.1. Instale primeiro o APK base do artefato do workflow correspondente. APKs assinados com chave temporária de teste, não destinados à produção.'

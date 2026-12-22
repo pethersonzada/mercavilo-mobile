@@ -1,3 +1,4 @@
+import { useTheme } from '../../src/theme/ThemeProvider';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '../../src/components/AppText';
@@ -8,12 +9,13 @@ import { useInfrastructureStatus } from '../../src/features/connectivity/useInfr
 import { colors, radii, spacing } from '../../src/theme/tokens';
 
 export default function HomeScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const { backend, sqlite } = useInfrastructureStatus();
   return (
     <Screen>
-      <View style={styles.header}>
-        <AppText variant="caption" style={styles.eyebrow}>
+      <View style={[styles.header, { backgroundColor: colors.surface }]}>
+        <AppText variant="caption" style={[styles.eyebrow, { color: colors.primary }]}>
           COMPRAS MAIS ORGANIZADAS
         </AppText>
         <AppText variant="title">Mercavilo</AppText>

@@ -1,0 +1,61 @@
+name: APK para celular Android
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk-celular:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_API_URL: https://mercavilo-api.onrender.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - name: Instalar dependências
+        run: npm ci
+      - name: Validar compatibilidade Expo
+        run: npm run expo:check
+      - name: Gerar projeto Android
+        run: npx expo prebuild --platform android --no-install --non-interactive
+      - name: Compilar APK para celulares ARM
+        working-directory: android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon --max-workers=2
+      - name: Validar conteúdo do APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          unzip -Z1 "$APK" > /tmp/mercavilo-phone-files.txt
+          grep -q '^assets/index.android.bundle$' /tmp/mercavilo-phone-files.txt
+          grep -q '^lib/arm64-v8a/.*\.so$' /tmp/mercavilo-phone-files.txt
+          grep -q '^lib/armeabi-v7a/.*\.so$' /tmp/mercavilo-phone-files.txt
+      - name: Publicar APK para instalar no celular
+        uses: actions/upload-artifact@v4
+        with:
+          name: mercavilo-celular-android
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  testar-canal-atualizacoes:
+    if: github.event_name == 'pull_request' && github.head_ref == 'feat/usable-catalog-offline-list'
+    uses: ./.github/workflows/update-channel-test.yml
+    permissions:
+      contents: write

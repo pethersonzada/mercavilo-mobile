@@ -1,0 +1,25 @@
+import { getLocalDatabase } from '../../database/client';
+export type ShoppingItem = { id: number; name: string; productId: string | null; checked: number; createdAt: string };
+async function database() {
+  const db = await getLocalDatabase();
+  await db.execAsync('CREATE TABLE IF NOT EXISTS shopping_items (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, product_id TEXT, checked INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+  return db;
+}
+export async function getShoppingItems(): Promise<ShoppingItem[]> {
+  const db = await database();
+  return db.getAllAsync<ShoppingItem>('SELECT id, name, product_id AS productId, checked, created_at AS createdAt FROM shopping_items ORDER BY checked ASC, id DESC');
+}
+export async function addShoppingItem(name: string, productId: string | null = null): Promise<void> {
+  const value = name.trim();
+  if (!value || value.length > 200) throw new Error('Nome inválido');
+  const db = await database();
+  await db.runAsync('INSERT INTO shopping_items (name, product_id) VALUES (?, ?)', value, productId);
+}
+export async function toggleShoppingItem(id: number, checked: boolean): Promise<void> {
+  const db = await database();
+  await db.runAsync('UPDATE shopping_items SET checked = ? WHERE id = ?', checked ? 1 : 0, id);
+}
+export async function deleteShoppingItem(id: number): Promise<void> {
+  const db = await database();
+  await db.runAsync('DELETE FROM shopping_items WHERE id = ?', id);
+}
