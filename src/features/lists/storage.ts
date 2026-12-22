@@ -1,13 +1,17 @@
 import { getLocalDatabase } from '../../database/client';
-export type ShoppingItem = { id: number; name: string; productId: string | null; checked: number; createdAt: string };
+export type ShoppingItem = { id: number; name: string; productId: string | null; selectedProductName: string | null; checked: number; createdAt: string };
 async function database() {
   const db = await getLocalDatabase();
   await db.execAsync('CREATE TABLE IF NOT EXISTS shopping_items (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, product_id TEXT, checked INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+  const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(shopping_items)');
+  if (!columns.some(column => column.name === 'selected_product_name')) {
+    await db.execAsync('ALTER TABLE shopping_items ADD COLUMN selected_product_name TEXT');
+  }
   return db;
 }
 export async function getShoppingItems(): Promise<ShoppingItem[]> {
   const db = await database();
-  return db.getAllAsync<ShoppingItem>('SELECT id, name, product_id AS productId, checked, created_at AS createdAt FROM shopping_items ORDER BY checked ASC, id DESC');
+  return db.getAllAsync<ShoppingItem>('SELECT id, name, product_id AS productId, selected_product_name AS selectedProductName, checked, created_at AS createdAt FROM shopping_items ORDER BY checked ASC, id DESC');
 }
 export async function addShoppingItem(name: string, productId: string | null = null): Promise<void> {
   const value = name.trim();
@@ -29,8 +33,8 @@ export async function deleteShoppingItem(id: number): Promise<void> {
   await db.runAsync('DELETE FROM shopping_items WHERE id = ?', id);
 }
 
-export async function selectShoppingProduct(itemId: number, productId: string): Promise<void> {
+export async function selectShoppingProduct(itemId: number, productId: string, productName: string): Promise<void> {
   const db = await database();
-  const result = await db.runAsync('UPDATE shopping_items SET product_id = ? WHERE id = ?', productId, itemId);
+  const result = await db.runAsync('UPDATE shopping_items SET product_id = ?, selected_product_name = ? WHERE id = ?', productId, productName.trim(), itemId);
   if (result.changes === 0) throw new Error('Item não encontrado');
 }
