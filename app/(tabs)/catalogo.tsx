@@ -17,6 +17,7 @@ export default function CatalogScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [manualSaving, setManualSaving] = useState(false);
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     const term = query.trim();
@@ -58,6 +59,18 @@ export default function CatalogScreen() {
     };
     return rank(b) - rank(a);
   });
+  const addManual = async () => {
+    if (!query.trim() || manualSaving) return;
+    setManualSaving(true);
+    try {
+      await addShoppingItem(query.trim());
+      setNotice(query.trim() + ' adicionado à lista.');
+    } catch {
+      setNotice('Não foi possível salvar o produto.');
+    } finally {
+      setManualSaving(false);
+    }
+  };
   const add = async (product: CatalogProduct) => {
     try {
       await addShoppingItem(product.name, product.id);
@@ -102,6 +115,15 @@ export default function CatalogScreen() {
         </>
       )}
       {!!search && <AppText variant="subtitle">Resultados para “{search}”</AppText>}
+      {!!query.trim() && (
+        <Pressable accessibilityRole="button" accessibilityLabel={'Adicionar ' + query.trim() + ' sem catálogo'} disabled={manualSaving} onPress={() => void addManual()} style={[styles.manual, { backgroundColor: colors.primarySoft }]}>
+          <View style={{ flex: 1, gap: 3 }}>
+            <AppText style={{ color: colors.primary, fontWeight: '700' }}>Adicionar “{query.trim()}” à minha lista</AppText>
+            <AppText variant="caption" muted>Funciona mesmo sem conexão e sem encontrar um produto exato.</AppText>
+          </View>
+          <AppText style={{ color: colors.primary, fontSize: 23 }}>+</AppText>
+        </Pressable>
+      )}
       {!!notice && <View style={[styles.notice, { backgroundColor: colors.primarySoft }]}><AppText>{notice}</AppText></View>}
       {!!error && <View><AppText style={{ color: colors.danger }}>{error}</AppText><Pressable onPress={() => setRefresh(v => v + 1)}><AppText style={{ color: colors.primary }}>Tentar novamente</AppText></Pressable></View>}
       {sortedProducts.map(product => (
@@ -127,6 +149,7 @@ const styles = StyleSheet.create({
   chip: { borderWidth: 1, paddingHorizontal: 16, paddingVertical: 11, borderRadius: 22 },
   empty: { borderRadius: 18, padding: 20, gap: 8, marginTop: 8 },
   notice: { borderRadius: 12, padding: 12 },
+  manual: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, padding: 14 },
   result: { borderWidth: 1, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   addButton: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
 });
