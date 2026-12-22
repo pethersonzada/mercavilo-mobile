@@ -91,8 +91,16 @@ export default function CatalogScreen() {
     setRefresh(v => v + 1);
   };
   const normalized = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+  const typeAliases: Record<string, string[]> = {
+    'Torrado e moído': ['torrado', 'moido', 'po de cafe'],
+    'Em grãos': ['graos', 'grao'],
+    'Sem lactose': ['sem lactose', 'zero lactose', 's/lactose'],
+    'Zero açúcar': ['zero acucar', 'sem acucar', 's/acucar'],
+    'Cápsulas': ['capsula', 'capsulas'],
+  };
+  const typeTerms = selectedType ? (typeAliases[selectedType] ?? [selectedType]).map(normalized) : [];
   const matchingType = selectedType && selectedType !== 'Outros'
-    ? products.filter(product => normalized(product.name).includes(normalized(selectedType)))
+    ? products.filter(product => typeTerms.some(term => normalized(product.name).includes(term)))
     : products;
   const visibleProducts = matchingType.length > 0 ? matchingType : products;
   const sortedProducts = [...visibleProducts].sort((a, b) => {
