@@ -42,6 +42,15 @@ test('accepts a product without a registered brand or category', async () => {
   await expect(searchProducts('arroz')).resolves.toMatchObject({ items: [{ id: 'product-1' }] });
 });
 
+test('encodes accented searches and forwards the requested page', async () => {
+  respond([product]);
+  await searchProducts('café com leite', 3);
+  expect(global.fetch).toHaveBeenCalledWith(
+    expect.stringContaining('search=caf%C3%A9%20com%20leite&page=3&limit=30'),
+    expect.any(Object),
+  );
+});
+
 test.each([
   [{ ...product, id: ' ' }],
   [{ ...product, name: '' }],
