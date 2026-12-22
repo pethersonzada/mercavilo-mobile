@@ -5,7 +5,12 @@ async function database() {
   await db.execAsync('CREATE TABLE IF NOT EXISTS shopping_items (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, product_id TEXT, checked INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)');
   const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(shopping_items)');
   if (!columns.some(column => column.name === 'selected_product_name')) {
-    await db.execAsync('ALTER TABLE shopping_items ADD COLUMN selected_product_name TEXT');
+    try {
+      await db.execAsync('ALTER TABLE shopping_items ADD COLUMN selected_product_name TEXT');
+    } catch (error) {
+      const currentColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(shopping_items)');
+      if (!currentColumns.some(column => column.name === 'selected_product_name')) throw error;
+    }
   }
   return db;
 }
@@ -13,16 +18,20 @@ export async function getShoppingItems(): Promise<ShoppingItem[]> {
   const db = await database();
   return db.getAllAsync<ShoppingItem>('SELECT id, name, product_id AS productId, selected_product_name AS selectedProductName, checked, created_at AS createdAt FROM shopping_items ORDER BY checked ASC, id DESC');
 }
-export async function addShoppingItem(name: string, productId: string | null = null): Promise<void> {
+export async function addShoppingItem(name: string, productId: string | null = null, productName: string | null = null): Promise<void> {
   const value = name.trim();
   if (!value || value.length > 200) throw new Error('Nome inválido');
   const db = await database();
   const existing = await db.getFirstAsync<{ id: number; checked: number }>('SELECT id, checked FROM shopping_items WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1', value);
   if (existing) {
-    if (existing.checked) await db.runAsync('UPDATE shopping_items SET checked = 0 WHERE id = ?', existing.id);
+    if (productId) {
+      await db.runAsync('UPDATE shopping_items SET checked = 0, product_id = ?, selected_product_name = ? WHERE id = ?', productId, productName?.trim() || null, existing.id);
+    } else if (existing.checked) {
+      await db.runAsync('UPDATE shopping_items SET checked = 0 WHERE id = ?', existing.id);
+    }
     return;
   }
-  await db.runAsync('INSERT INTO shopping_items (name, product_id) VALUES (?, ?)', value, productId);
+  await db.runAsync('INSERT INTO shopping_items (name, product_id, selected_product_name) VALUES (?, ?, ?)', value, productId, productName?.trim() || null);
 }
 export async function toggleShoppingItem(id: number, checked: boolean): Promise<void> {
   const db = await database();
