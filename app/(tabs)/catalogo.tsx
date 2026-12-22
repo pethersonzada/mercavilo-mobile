@@ -32,7 +32,7 @@ export default function CatalogScreen() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [search, page, refresh]);
-  const submit = () => { setProducts([]); setPage(1); setSearch(query.trim()); setRefresh(v => v + 1); };
+  const submit = () => { setProducts([]); setNotice(''); setPage(1); setSearch(query.trim()); setRefresh(v => v + 1); };
   const add = async (product: CatalogProduct) => {
     try {
       await addShoppingItem(product.name, product.id);
@@ -64,7 +64,7 @@ export default function CatalogScreen() {
           <AppText variant="subtitle">Buscas rápidas</AppText>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {['Arroz', 'Feijão', 'Leite', 'Café', 'Açúcar', 'Macarrão'].map(term => (
-              <Pressable key={term} accessibilityRole="button" onPress={() => { setQuery(term); setSearch(term); setPage(1); }} style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Pressable key={term} accessibilityRole="button" onPress={() => { setQuery(term); setProducts([]); setNotice(''); setSearch(term); setPage(1); }} style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <AppText>{term}</AppText>
               </Pressable>
             ))}
@@ -91,7 +91,7 @@ export default function CatalogScreen() {
       ))}
       {loading && <ActivityIndicator color={colors.primary} />}
       {!loading && !!search && !error && products.length === 0 && <AppText muted>Nenhum resultado. Tente um nome mais simples.</AppText>}
-      {!loading && hasMore && <Pressable accessibilityRole="button" onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, borderWidth: 1 }]}><AppText style={{ color: colors.primary, textAlign: 'center', fontWeight: '700' }}>Mostrar mais produtos</AppText></Pressable>}
+      {!loading && !error && hasMore && <Pressable accessibilityRole="button" onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, borderWidth: 1 }]}><AppText style={{ color: colors.primary, textAlign: 'center', fontWeight: '700' }}>Mostrar mais produtos</AppText></Pressable>}
     </Screen>
   );
 }
