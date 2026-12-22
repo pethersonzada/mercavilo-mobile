@@ -1,3 +1,4 @@
+import { useTheme } from '../../src/theme/ThemeProvider';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -7,6 +8,7 @@ import { addShoppingItem, deleteShoppingItem, getShoppingItems, toggleShoppingIt
 import { colors, radii, spacing } from '../../src/theme/tokens';
 
 export default function ListsScreen() {
+  const { colors, isDark } = useTheme();
   const [items, setItems] = useState<ShoppingItem[]>([]);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -31,17 +33,17 @@ export default function ListsScreen() {
     <Screen>
       <AppText variant="title">Minha lista</AppText>
       <AppText muted>Os itens ficam salvos no aparelho e funcionam sem internet.</AppText>
-      <TextInput testID="list-item-input" value={name} onChangeText={setName} onSubmitEditing={() => void add()} returnKeyType="done" placeholder="Adicionar produto" style={styles.input} />
-      <Pressable accessibilityRole="button" onPress={() => void add()} style={styles.button}><AppText style={styles.buttonText}>Adicionar</AppText></Pressable>
-      {!!error && <AppText style={styles.error}>{error}</AppText>}
+      <TextInput testID="list-item-input" value={name} onChangeText={setName} onSubmitEditing={() => void add()} returnKeyType="done" placeholder="Adicionar produto" style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]} placeholderTextColor={colors.muted} />
+      <Pressable accessibilityRole="button" onPress={() => void add()} style={[styles.button, { backgroundColor: colors.primary }]}><AppText style={[styles.buttonText, { color: isDark ? '#102518' : '#FFFFFF' }]}>Adicionar</AppText></Pressable>
+      {!!error && <AppText style={[styles.error, { color: colors.danger }]}>{error}</AppText>}
       {items.length === 0 && <AppText muted>Sua lista está vazia. Adicione um produto ou escolha no catálogo.</AppText>}
       {items.map(item => (
-        <View key={item.id} style={styles.item}>
+        <View key={item.id} style={[styles.item, { backgroundColor: colors.surface }]}>
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!item.checked }} onPress={() => void toggle(item)} style={styles.check}>
-            <AppText style={styles.checkText}>{item.checked ? '☑' : '☐'}</AppText>
+            <AppText style={[styles.checkText, { color: colors.primary }]}>{item.checked ? '☑' : '☐'}</AppText>
           </Pressable>
-          <Pressable onPress={() => void toggle(item)} style={styles.itemName}><AppText style={item.checked ? styles.done : undefined}>{item.name}</AppText></Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={'Excluir ' + item.name} onPress={() => void remove(item)}><AppText style={styles.delete}>Excluir</AppText></Pressable>
+          <Pressable onPress={() => void toggle(item)} style={styles.itemName}><AppText style={item.checked ? [styles.done, { color: colors.muted }] : undefined}>{item.name}</AppText></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Excluir ' + item.name} onPress={() => void remove(item)}><AppText style={[styles.delete, { color: colors.danger }]}>Excluir</AppText></Pressable>
         </View>
       ))}
       {items.length > 0 && <AppText variant="caption" muted>{items.filter(item => !!item.checked).length} de {items.length} concluídos</AppText>}
