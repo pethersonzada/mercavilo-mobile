@@ -42,6 +42,7 @@ export default function CatalogScreen() {
   const [search, setSearch] = useState('');
   const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [page, setPage] = useState(1);
+  const [loadedPage, setLoadedPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -57,6 +58,7 @@ export default function CatalogScreen() {
       setProducts([]);
       setHasMore(false);
       setPage(1);
+      setLoadedPage(0);
       setSearch(term);
       setNotice('');
       setBrandFilter(null);
@@ -73,11 +75,12 @@ export default function CatalogScreen() {
       if (!active) return;
       setProducts(current => page === 1 ? result.items : [...current, ...result.items]);
       setHasMore(result.hasMore);
+      setLoadedPage(page);
     }).catch((e: unknown) => { if (active) setError(e instanceof Error ? e.message : 'Erro de conexão.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [search, page, refresh, typeStep]);
-  const submit = () => { setProducts([]); setNotice(''); setPage(1); setSearch(query.trim()); setChoosingType(false); setRefresh(v => v + 1); };
+  const submit = () => { setLoadedPage(0); setProducts([]); setNotice(''); setPage(1); setSearch(query.trim()); setChoosingType(false); setRefresh(v => v + 1); };
   const chooseType = (type: string | null) => {
     setSelectedType(type);
     setBrandFilter(null);
@@ -86,6 +89,7 @@ export default function CatalogScreen() {
     setQuery(next);
     setSearch(next);
     setProducts([]);
+    setLoadedPage(0);
     setPage(1);
     setChoosingType(false);
     setRefresh(v => v + 1);
@@ -104,10 +108,10 @@ export default function CatalogScreen() {
     : products;
   const visibleProducts = matchingType.length > 0 ? matchingType : products;
   useEffect(() => {
-    if (!typeStep && selectedType && selectedType !== 'Outros' && !loading && !error && hasMore && page < 5 && products.length > 0 && matchingType.length === 0) {
+    if (!typeStep && selectedType && selectedType !== 'Outros' && !loading && !error && hasMore && loadedPage === page && page < 5 && products.length > 0 && matchingType.length === 0) {
       setPage(current => current + 1);
     }
-  }, [typeStep, selectedType, loading, error, hasMore, page, products.length, matchingType.length]);
+  }, [typeStep, selectedType, loading, error, hasMore, loadedPage, page, products.length, matchingType.length]);
   const sortedProducts = [...visibleProducts].sort((a, b) => {
     const term = normalized(search);
     const rank = (product: CatalogProduct) => {
