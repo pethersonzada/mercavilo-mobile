@@ -77,7 +77,12 @@ export default function CatalogScreen() {
       setProducts(current => page === 1 ? result.items : [...current, ...result.items]);
       setHasMore(result.hasMore);
       setLoadedPage(page);
-    }).catch((e: unknown) => { if (active) setError(e instanceof Error ? e.message : 'Erro de conexão.'); })
+    }).catch((e: unknown) => {
+      if (active) {
+        setHasMore(false);
+        setError(e instanceof Error ? e.message : 'Erro de conexão.');
+      }
+    })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [search, page, refresh, typeStep]);
