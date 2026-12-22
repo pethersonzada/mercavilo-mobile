@@ -79,3 +79,16 @@ test('rejects products with missing names or identifiers', async () => {
   respond([{ ...product, id: null }]);
   await expect(searchProducts('arroz')).rejects.toThrow('produtos incompletos');
 });
+
+test('rejects invalid page and limit numbers', async () => {
+  jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true,
+    json: async () => ({ items: [product], page: 0, limit: 30, hasMore: false }),
+  } as Response);
+  await expect(searchProducts('arroz')).rejects.toThrow('Resposta inválida do catálogo');
+});
+
+test('rejects malformed product barcodes', async () => {
+  respond([{ ...product, barcodes: [{ gtin: 123 }] }]);
+  await expect(searchProducts('arroz')).rejects.toThrow('produtos incompletos');
+});
