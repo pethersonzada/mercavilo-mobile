@@ -78,6 +78,9 @@ jobs:
           "$BUILD_TOOLS/aapt" dump badging "$NEXT" | grep "versionCode='2' versionName='0.1.1'"
           BASE_CERT=$("$BUILD_TOOLS/apksigner" verify --print-certs "$BASE" | grep 'Signer #1 certificate SHA-256 digest:')
           NEXT_CERT=$("$BUILD_TOOLS/apksigner" verify --print-certs "$NEXT" | grep 'Signer #1 certificate SHA-256 digest:')
+          echo "Base cert: $BASE_CERT"
+          echo "Update cert: $NEXT_CERT"
+          test -n "$BASE_CERT" && test -n "$NEXT_CERT"
           test "$BASE_CERT" = "$NEXT_CERT"
           (cd output && sha256sum -c mercavilo.apk.sha256)
           rm output/test-debug.keystore
