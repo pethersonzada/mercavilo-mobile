@@ -61,3 +61,21 @@ test.each([
   respond([invalid]);
   await expect(searchProducts('arroz')).rejects.toThrow('produtos incompletos');
 });
+
+test('rejects a malformed pagination envelope', async () => {
+  jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true,
+    json: async () => ({ items: [product], page: 1, limit: 30, hasMore: 'false' }),
+  } as Response);
+  await expect(searchProducts('arroz')).rejects.toThrow('Resposta inválida do catálogo');
+});
+
+test('reports a server error without treating it as a timeout', async () => {
+  jest.spyOn(global, 'fetch').mockResolvedValue({ ok: false, status: 503 } as Response);
+  await expect(searchProducts('arroz')).rejects.toThrow('HTTP 503');
+});
+
+test('rejects products with missing names or identifiers', async () => {
+  respond([{ ...product, id: null }]);
+  await expect(searchProducts('arroz')).rejects.toThrow('produtos incompletos');
+});
