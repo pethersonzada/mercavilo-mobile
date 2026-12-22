@@ -30,7 +30,7 @@ function respond(items: unknown[]) {
 test('accepts a product with valid brand and category', async () => {
   respond([product]);
   const result = await searchProducts('arroz');
-  expect(result.items[0].brand?.name).toBe('Marca Teste');
+  expect(result.items[0]?.brand?.name).toBe('Marca Teste');
   expect(global.fetch).toHaveBeenCalledWith(
     expect.stringContaining('search=arroz&page=1&limit=30'),
     expect.any(Object),
