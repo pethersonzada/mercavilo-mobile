@@ -262,7 +262,7 @@ export default function CatalogScreen() {
       {!typeStep && (loading || searchingMoreForType) && <ActivityIndicator color={colors.primary} />}
       {!typeStep && !loading && !searchingMoreForType && !!search && !error && visibleProducts.length === 0 && <AppText muted>Nenhum resultado. Tente um nome mais simples.</AppText>}
       {!typeStep && !loading && !searchingMoreForType && !!selectedType && products.length > 0 && matchingType.length === 0 && <AppText muted>Esse tipo não apareceu nos resultados consultados. Tente outro tipo ou pesquise pelo nome.</AppText>}
-      {!typeStep && !loading && !error && hasMore && <Pressable accessibilityRole="button" onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, borderWidth: 1 }]}><AppText style={{ color: colors.primary, textAlign: 'center', fontWeight: '700' }}>Mostrar mais produtos</AppText></Pressable>}
+      {!typeStep && !loading && !error && hasMore && !searchingMoreForType && loadedPage === page && <Pressable accessibilityRole="button" onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, borderWidth: 1 }]}><AppText style={{ color: colors.primary, textAlign: 'center', fontWeight: '700' }}>Mostrar mais produtos</AppText></Pressable>}
     </Screen>
   );
 }
