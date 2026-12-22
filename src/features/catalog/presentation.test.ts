@@ -23,7 +23,10 @@ test('keeps the original database name while hiding technical taxonomy', () => {
 });
 
 test('preserves meaningful product names and handles missing package fields', () => {
-  expect(presentProduct({ ...product, name: 'Açaí tradicional', quantity: null, unit: null }).displayName).toBe('Açaí tradicional');
+  expect(
+    presentProduct({ ...product, name: 'Açaí tradicional', quantity: null, unit: null })
+      .displayName,
+  ).toBe('Açaí tradicional');
   expect(presentProduct({ ...product, quantity: null, unit: null }).packageLabel).toBeNull();
 });
 

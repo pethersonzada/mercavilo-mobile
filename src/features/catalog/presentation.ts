@@ -11,11 +11,12 @@ export type ProductPresentation = {
 /** Keep source names intact; remove internal taxonomy only from customer-facing labels. */
 export function presentProduct(product: CatalogProduct): ProductPresentation {
   const originalName = product.name.trim();
-  const displayName = originalName
-    .replace(/\bcommodit(?:y|ies)\b/gi, '')
-    .replace(/\s*[-–|/]\s*[-–|/]*/g, ' ')
-    .replace(/\s{2,}/g, ' ')
-    .trim() || originalName;
+  const displayName =
+    originalName
+      .replace(/\bcommodit(?:y|ies)\b/gi, '')
+      .replace(/\s*[-–|/]\s*[-–|/]*/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim() || originalName;
   const quantity = product.quantity == null ? '' : String(product.quantity).trim();
   const unit = product.unit?.trim() ?? '';
   return {
