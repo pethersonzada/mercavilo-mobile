@@ -31,8 +31,8 @@ export default function CatalogScreen() {
   const linkedItemId = typeof params.itemId === 'string' && /^\d+$/.test(params.itemId) ? Number(params.itemId) : null;
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [choosingType, setChoosingType] = useState(true);
-  const typeStep = linkedItemId !== null && choosingType;
-  const availableTypes = typesFor(typeof params.query === 'string' ? params.query : '');
+  const availableTypes = typesFor(query);
+  const typeStep = choosingType && availableTypes.length > 0;
   useEffect(() => {
     if (typeof params.query === 'string' && params.query.trim()) {
       latestQuery.current = params.query.trim();
@@ -95,7 +95,7 @@ export default function CatalogScreen() {
   const chooseType = (type: string | null) => {
     setSelectedType(type);
     setBrandFilter(null);
-    const term = (typeof params.query === 'string' ? params.query : query).trim();
+    const term = query.trim();
     const next = term;
     latestQuery.current = next;
     setQuery(next);
@@ -185,7 +185,7 @@ export default function CatalogScreen() {
           <AppText style={{ color: colors.primary, fontWeight: '700' }}>‹ Tipos de produto</AppText>
         </Pressable>
       )}
-      {linkedItemId !== null && choosingType && (
+      {typeStep && (
         <View style={{ gap: 10 }}>
           <AppText variant="subtitle">Qual tipo você procura?</AppText>
           {availableTypes.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -200,12 +200,12 @@ export default function CatalogScreen() {
           </Pressable>
         </View>
       )}
-      {(linkedItemId === null || !choosingType) && <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      {(!typeStep || linkedItemId === null) && <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <TextInput
           testID="catalog-search"
           accessibilityLabel="Pesquisar produtos"
           value={query}
-          onChangeText={value => { latestQuery.current = value; setQuery(value); setSelectedType(null); setBrandFilter(null); }}
+          onChangeText={value => { latestQuery.current = value; setQuery(value); setSelectedType(null); setBrandFilter(null); setChoosingType(true); }}
           onSubmitEditing={submit}
           returnKeyType="search"
           autoCorrect={false}
@@ -230,6 +230,7 @@ export default function CatalogScreen() {
 
         </>
       )}
+      {!!query.trim() && !typeStep && availableTypes.length > 0 && <Pressable accessibilityRole="button" onPress={() => { setChoosingType(true); setSelectedType(null); setSearch(''); setProducts([]); }}><AppText style={{ color: colors.primary }}>Escolher outro tipo de produto</AppText></Pressable>}
       {!!search && !typeStep && <AppText variant="subtitle">{selectedType ? friendlyName(selectedType) + ' · ' : ''}Marcas e embalagens</AppText>}
       {!!query.trim() && linkedItemId === null && (
         <Pressable accessibilityRole="button" accessibilityLabel={'Adicionar ' + query.trim() + ' sem catálogo'} disabled={manualSaving} onPress={() => void addManual()} style={[styles.manual, { backgroundColor: colors.primarySoft }]}>
