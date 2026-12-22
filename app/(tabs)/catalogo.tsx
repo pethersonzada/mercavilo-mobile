@@ -18,6 +18,18 @@ export default function CatalogScreen() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [refresh, setRefresh] = useState(0);
+  useEffect(() => {
+    const term = query.trim();
+    if (term === search) return;
+    const timer = setTimeout(() => {
+      setProducts([]);
+      setHasMore(false);
+      setPage(1);
+      setSearch(term);
+      setNotice('');
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [query, search]);
   useFocusEffect(useCallback(() => { if (search.trim()) setRefresh(v => v + 1); }, [search]));
   useEffect(() => {
     if (!search.trim()) { setProducts([]); setHasMore(false); setLoading(false); return; }
@@ -33,6 +45,19 @@ export default function CatalogScreen() {
     return () => { active = false; };
   }, [search, page, refresh]);
   const submit = () => { setProducts([]); setNotice(''); setPage(1); setSearch(query.trim()); setRefresh(v => v + 1); };
+  const normalized = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+  const sortedProducts = [...products].sort((a, b) => {
+    const term = normalized(search);
+    const rank = (product: CatalogProduct) => {
+      const name = normalized(product.name);
+      const category = normalized(product.category?.name ?? '');
+      const starts = name.startsWith(term);
+      const food = /alimento|mercearia|cereal|grao|basico|supermercado|arroz|feijao/.test(category);
+      const pet = /pet|animal|racao|cao|gato|cachorro/.test(category + ' ' + name);
+      return (starts ? 100 : name.includes(' ' + term) ? 40 : 0) + (food ? 30 : 0) - (pet ? 100 : 0);
+    };
+    return rank(b) - rank(a);
+  });
   const add = async (product: CatalogProduct) => {
     try {
       await addShoppingItem(product.name, product.id);
@@ -51,7 +76,8 @@ export default function CatalogScreen() {
           onChangeText={setQuery}
           onSubmitEditing={submit}
           returnKeyType="search"
-          placeholder="Buscar arroz, leite, café..."
+          autoCorrect={false}
+          placeholder="Digite o produto que procura"
           style={[styles.input, { flex: 1, backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
           placeholderTextColor={colors.muted}
         />
@@ -78,7 +104,7 @@ export default function CatalogScreen() {
       {!!search && <AppText variant="subtitle">Resultados para “{search}”</AppText>}
       {!!notice && <View style={[styles.notice, { backgroundColor: colors.primarySoft }]}><AppText>{notice}</AppText></View>}
       {!!error && <View><AppText style={{ color: colors.danger }}>{error}</AppText><Pressable onPress={() => setRefresh(v => v + 1)}><AppText style={{ color: colors.primary }}>Tentar novamente</AppText></Pressable></View>}
-      {products.map(product => (
+      {sortedProducts.map(product => (
         <View key={product.id} style={[styles.result, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={{ flex: 1, gap: 4 }}>
             <AppText style={{ fontWeight: '700' }}>{product.name}</AppText>
