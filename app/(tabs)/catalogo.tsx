@@ -9,6 +9,8 @@ import { presentProduct, uniqueProductsById } from '../../src/features/catalog/p
 import { matchesVariant } from '../../src/features/catalog/variants';
 import { addShoppingItem, selectShoppingProduct } from '../../src/features/lists/storage';
 
+const MAX_AUTO_VARIANT_PAGES = 5;
+
 function friendlyName(name: string): string {
   const cleaned = name.replace(/\s+/g, ' ').trim().toLocaleLowerCase('pt-BR');
   const titled = cleaned.replace(/(^|[\s/-])([\p{L}])/gu, (_, space: string, letter: string) => space + letter.toLocaleUpperCase('pt-BR'));
@@ -110,10 +112,10 @@ export default function CatalogScreen() {
   };
   const normalized = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
   const matchingType = products.filter(product => matchesVariant(product, selectedType, availableTypes));
-  const searchingMoreForType = query.trim() === search && !!selectedType && matchingType.length === 0 && hasMore && page < 10000 && !error;
+  const searchingMoreForType = query.trim() === search && !!selectedType && matchingType.length === 0 && hasMore && page < MAX_AUTO_VARIANT_PAGES && !error;
   const visibleProducts = query.trim() !== search ? [] : selectedType ? matchingType : products;
   useEffect(() => {
-    if (!typeStep && query.trim() === search && selectedType && !loading && !error && hasMore && loadedPage === page && page < 10000 && matchingType.length === 0) {
+    if (!typeStep && query.trim() === search && selectedType && !loading && !error && hasMore && loadedPage === page && page < MAX_AUTO_VARIANT_PAGES && matchingType.length === 0) {
       setPage(current => current + 1);
     }
   }, [typeStep, query, search, selectedType, loading, error, hasMore, loadedPage, page, products.length, matchingType.length]);
@@ -272,7 +274,7 @@ export default function CatalogScreen() {
       ))}
       {!typeStep && (loading || searchingMoreForType) && <ActivityIndicator color={colors.primary} />}
       {!typeStep && !loading && !searchingMoreForType && !!search && !error && visibleProducts.length === 0 && !selectedType && <AppText muted>Nenhum resultado. Tente um nome mais simples.</AppText>}
-      {!typeStep && !loading && !searchingMoreForType && !!selectedType && products.length > 0 && matchingType.length === 0 && <AppText muted>Esse tipo não apareceu nos resultados consultados. Tente outro tipo ou pesquise pelo nome.</AppText>}
+      {!typeStep && !loading && !searchingMoreForType && !!selectedType && products.length > 0 && matchingType.length === 0 && <AppText muted>Esse tipo ainda não apareceu nas páginas consultadas. Você pode continuar a busca ou escolher outro tipo.</AppText>}
       {!typeStep && !loading && !error && hasMore && !searchingMoreForType && loadedPage === page && <Pressable accessibilityRole="button" onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, borderWidth: 1 }]}><AppText style={{ color: colors.primary, textAlign: 'center', fontWeight: '700' }}>Mostrar mais produtos</AppText></Pressable>}
     </Screen>
   );
