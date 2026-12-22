@@ -29,6 +29,7 @@ export default function CatalogScreen() {
   const linkedItemId = typeof params.itemId === 'string' && /^\d+$/.test(params.itemId) ? Number(params.itemId) : null;
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [choosingType, setChoosingType] = useState(true);
+  const typeStep = linkedItemId !== null && choosingType;
   const availableTypes = typesFor(typeof params.query === 'string' ? params.query : '');
   useEffect(() => {
     if (typeof params.query === 'string' && params.query.trim()) {
@@ -49,7 +50,7 @@ export default function CatalogScreen() {
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     const term = query.trim();
-    if (linkedItemId !== null && choosingType) return;
+    if (typeStep) return;
     if (term === search) return;
     const timer = setTimeout(() => {
       setProducts([]);
@@ -59,10 +60,10 @@ export default function CatalogScreen() {
       setNotice('');
     }, 450);
     return () => clearTimeout(timer);
-  }, [query, search, linkedItemId, choosingType]);
+  }, [query, search, typeStep]);
   useFocusEffect(useCallback(() => { if (search.trim()) setRefresh(v => v + 1); }, [search]));
   useEffect(() => {
-    if (!search.trim() || (linkedItemId !== null && choosingType)) { setProducts([]); setHasMore(false); setLoading(false); return; }
+    if (!search.trim() || typeStep) { setProducts([]); setHasMore(false); setLoading(false); return; }
     let active = true;
     setLoading(true);
     setError('');
@@ -73,12 +74,12 @@ export default function CatalogScreen() {
     }).catch((e: unknown) => { if (active) setError(e instanceof Error ? e.message : 'Erro de conexão.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [search, page, refresh, linkedItemId, choosingType]);
+  }, [search, page, refresh, typeStep]);
   const submit = () => { setProducts([]); setNotice(''); setPage(1); setSearch(query.trim()); setChoosingType(false); setRefresh(v => v + 1); };
   const chooseType = (type: string | null) => {
     setSelectedType(type);
     const term = (typeof params.query === 'string' ? params.query : query).trim();
-    const next = type && type !== 'Outros' ? term + ' ' + type : term;
+    const next = term;
     setQuery(next);
     setSearch(next);
     setProducts([]);
@@ -87,7 +88,10 @@ export default function CatalogScreen() {
     setRefresh(v => v + 1);
   };
   const normalized = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-  const sortedProducts = [...products].sort((a, b) => {
+  const visibleProducts = selectedType && selectedType !== 'Outros'
+    ? products.filter(product => normalized(product.name).includes(normalized(selectedType)))
+    : products;
+  const sortedProducts = [...visibleProducts].sort((a, b) => {
     const term = normalized(search);
     const rank = (product: CatalogProduct) => {
       const name = normalized(product.name);
@@ -183,7 +187,7 @@ export default function CatalogScreen() {
 
         </>
       )}
-      {!!search && !choosingType && <AppText variant="subtitle">{selectedType ? friendlyName(selectedType) + ' · ' : ''}Marcas e embalagens</AppText>}
+      {!!search && !typeStep && <AppText variant="subtitle">{selectedType ? friendlyName(selectedType) + ' · ' : ''}Marcas e embalagens</AppText>}
       {!!query.trim() && linkedItemId === null && (
         <Pressable accessibilityRole="button" accessibilityLabel={'Adicionar ' + query.trim() + ' sem catálogo'} disabled={manualSaving} onPress={() => void addManual()} style={[styles.manual, { backgroundColor: colors.primarySoft }]}>
           <View style={{ flex: 1, gap: 3 }}>
@@ -194,8 +198,8 @@ export default function CatalogScreen() {
         </Pressable>
       )}
       {!!notice && <View style={[styles.notice, { backgroundColor: colors.primarySoft }]}><AppText>{notice}</AppText></View>}
-      {!!error && <View><AppText style={{ color: colors.danger }}>{error}</AppText><Pressable onPress={() => setRefresh(v => v + 1)}><AppText style={{ color: colors.primary }}>Tentar novamente</AppText></Pressable></View>}
-      {!choosingType && [...groups.entries()].map(([brand, variants]) => (
+      {!typeStep && !!error && <View><AppText style={{ color: colors.danger }}>{error}</AppText><Pressable onPress={() => setRefresh(v => v + 1)}><AppText style={{ color: colors.primary }}>Tentar novamente</AppText></Pressable></View>}
+      {!typeStep && [...groups.entries()].map(([brand, variants]) => (
         <View key={brand} style={{ gap: 8 }}>
           <View style={styles.brandHeading}>
             <AppText variant="subtitle">{friendlyName(brand)}</AppText>
@@ -219,8 +223,8 @@ export default function CatalogScreen() {
           </View>
         </View>
       ))}
-      {!choosingType && loading && <ActivityIndicator color={colors.primary} />}
-      {!choosingType && !loading && !!search && !error && products.length === 0 && <AppText muted>Nenhum resultado. Tente um nome mais simples.</AppText>}
+      {!typeStep && loading && <ActivityIndicator color={colors.primary} />}
+      {!typeStep && !loading && !!search && !error && visibleProducts.length === 0 && <AppText muted>Nenhum resultado. Tente um nome mais simples.</AppText>}
       {!choosingType && !loading && !error && hasMore && <Pressable accessibilityRole="button" onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, borderWidth: 1 }]}><AppText style={{ color: colors.primary, textAlign: 'center', fontWeight: '700' }}>Mostrar mais produtos</AppText></Pressable>}
     </Screen>
   );
