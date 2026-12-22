@@ -83,7 +83,7 @@ def main() -> None:
     screenshot("inicio")
     for label, test_id, expected, picture in (
         ("Listas", "tab-listas", "Minha lista", "listas"),
-        ("Catálogo", "tab-catalogo", "Encontrar produtos", "catalogo"),
+        ("Catálogo", "tab-catalogo", "Encontre marcas e embalagens.", "catalogo"),
         ("Histórico", "tab-historico", "Histórico em preparação", "historico"),
         ("Ajustes", "tab-configuracoes", "Aparência", "configuracoes"),
         ("Início", "tab-inicio", "Olá, vamos às compras?", "inicio-retorno"),
@@ -119,7 +119,7 @@ def main() -> None:
     screenshot("api-desligada")
     for label, test_id, expected in (
         ("Listas", "tab-listas", "Minha lista"),
-        ("Catálogo", "tab-catalogo", "Encontrar produtos"),
+        ("Catálogo", "tab-catalogo", "Encontre marcas e embalagens."),
         ("Início", "tab-inicio", "Olá, vamos às compras?"),
     ):
         tap_tab(label, test_id)
