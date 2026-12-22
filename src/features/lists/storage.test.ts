@@ -70,9 +70,15 @@ test('migrates old lists to include the selected product name', async () => {
 });
 
 test('rejects invalid catalog selections before writing to SQLite', async () => {
-  await expect(selectShoppingProduct(0, 'product-1', 'Arroz')).rejects.toThrow('Seleção de produto inválida');
-  await expect(selectShoppingProduct(12, ' ', 'Arroz')).rejects.toThrow('Seleção de produto inválida');
-  await expect(selectShoppingProduct(12, 'product-1', ' ')).rejects.toThrow('Seleção de produto inválida');
+  await expect(selectShoppingProduct(0, 'product-1', 'Arroz')).rejects.toThrow(
+    'Seleção de produto inválida',
+  );
+  await expect(selectShoppingProduct(12, ' ', 'Arroz')).rejects.toThrow(
+    'Seleção de produto inválida',
+  );
+  await expect(selectShoppingProduct(12, 'product-1', ' ')).rejects.toThrow(
+    'Seleção de produto inválida',
+  );
   expect(runAsync).not.toHaveBeenCalled();
 });
 
