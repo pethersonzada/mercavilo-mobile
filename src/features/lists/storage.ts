@@ -21,17 +21,20 @@ export async function getShoppingItems(): Promise<ShoppingItem[]> {
 export async function addShoppingItem(name: string, productId: string | null = null, productName: string | null = null): Promise<void> {
   const value = name.trim();
   if (!value || value.length > 200) throw new Error('Nome inválido');
+  const selectedId = productId?.trim() || null;
+  const selectedName = productName?.trim() || null;
+  if (selectedId && !selectedName) throw new Error('Nome do produto selecionado inválido');
   const db = await database();
   const existing = await db.getFirstAsync<{ id: number; checked: number }>('SELECT id, checked FROM shopping_items WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1', value);
   if (existing) {
-    if (productId) {
-      await db.runAsync('UPDATE shopping_items SET checked = 0, product_id = ?, selected_product_name = ? WHERE id = ?', productId, productName?.trim() || null, existing.id);
+    if (selectedId) {
+      await db.runAsync('UPDATE shopping_items SET checked = 0, product_id = ?, selected_product_name = ? WHERE id = ?', selectedId, selectedName, existing.id);
     } else if (existing.checked) {
       await db.runAsync('UPDATE shopping_items SET checked = 0 WHERE id = ?', existing.id);
     }
     return;
   }
-  await db.runAsync('INSERT INTO shopping_items (name, product_id, selected_product_name) VALUES (?, ?, ?)', value, productId, productName?.trim() || null);
+  await db.runAsync('INSERT INTO shopping_items (name, product_id, selected_product_name) VALUES (?, ?, ?)', value, selectedId, selectedId ? selectedName : null);
 }
 export async function toggleShoppingItem(id: number, checked: boolean): Promise<void> {
   const db = await database();
