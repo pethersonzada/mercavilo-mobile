@@ -14,7 +14,7 @@ export function isNewerVersion(candidate: string, installed: string): boolean {
   const a = parseVersion(candidate);
   const b = parseVersion(installed);
   for (let i = 0; i < 3; i++) {
-    if (a[i] !== b[i]) return a[i] > b[i];
+    if (a[i] !== b[i]) return a[i]! > b[i]!;
   }
   return false;
 }
