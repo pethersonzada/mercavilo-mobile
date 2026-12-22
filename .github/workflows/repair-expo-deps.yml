@@ -1,10 +1,6 @@
 name: Corrigir dependências Expo SDK 58
 
 on:
-  push:
-    branches: [feat/usable-catalog-offline-list]
-    paths:
-      - .github/workflows/repair-expo-deps.yml
   workflow_dispatch:
 
 permissions:
