@@ -164,7 +164,7 @@ export default function CatalogScreen() {
         router.replace('/(tabs)/listas');
         return;
       }
-      await addShoppingItem(query.trim() || friendlyName(product.name), product.id, selectionLabel(product));
+      await addShoppingItem(friendlyName(presentProduct(product).displayName), product.id, selectionLabel(product));
       setNotice('Produto adicionado à lista.');
     } catch { setNotice('Não foi possível salvar na lista.'); }
     finally { selectingProduct.current = false; }
