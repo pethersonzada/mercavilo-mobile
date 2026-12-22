@@ -1,4 +1,4 @@
-name: Publicar atualização 0.1.4
+name: Publicar atualização 0.1.5
 
 on:
   push:
@@ -33,25 +33,25 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if gh release view v0.1.4 >/dev/null 2>&1; then
-            echo 'Versão 0.1.4 já publicada; não sobrescrever.'
+          if gh release view v0.1.5 >/dev/null 2>&1; then
+            echo 'Versão 0.1.5 já publicada; não sobrescrever.'
             exit 1
           fi
           mkdir -p previous
-          gh release download v0.1.3 --pattern 'mercavilo.apk' --dir previous
+          gh release download v0.1.4 --pattern 'mercavilo.apk' --dir previous
           test -s previous/mercavilo.apk
       - run: npm ci
       - run: npm run typecheck
       - run: npm test -- --runInBand
-      - name: Definir versão 0.1.4
+      - name: Definir versão 0.1.5
         shell: bash
         run: |
           node - <<'NODE'
           const fs = require('fs');
           const path = 'app.json';
           const config = JSON.parse(fs.readFileSync(path, 'utf8'));
-          config.expo.version = '0.1.4';
-          config.expo.android.versionCode = 5;
+          config.expo.version = '0.1.5';
+          config.expo.android.versionCode = 6;
           fs.writeFileSync(path, JSON.stringify(config, null, 2) + '\n');
           NODE
       - name: Gerar projeto Android
@@ -71,7 +71,7 @@ jobs:
           mkdir -p release
           cp android/app/build/outputs/apk/release/app-release.apk release/mercavilo.apk
           TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          "$TOOLS/aapt" dump badging release/mercavilo.apk | grep "versionCode='5' versionName='0.1.4'"
+          "$TOOLS/aapt" dump badging release/mercavilo.apk | grep "versionCode='6' versionName='0.1.5'"
           OLD=$("$TOOLS/apksigner" verify --print-certs previous/mercavilo.apk | grep -i 'certificate SHA-256 digest:' | head -1)
           NEW=$("$TOOLS/apksigner" verify --print-certs release/mercavilo.apk | grep -i 'certificate SHA-256 digest:' | head -1)
           test -n "$OLD" && test "$OLD" = "$NEW"
@@ -80,4 +80,4 @@ jobs:
       - name: Publicar versão para atualização pelo aplicativo
         shell: bash
         run: |
-          gh release create v0.1.4 release/mercavilo.apk release/mercavilo.apk.sha256 --target "$GITHUB_SHA" --title 'Mercavilo 0.1.4' --notes 'Atualização do Mercavilo: busca automática no catálogo, priorização de alimentos e remoção da URL técnica do diagnóstico. Instalação sobre a versão anterior condicionada à mesma assinatura Android.'
+          gh release create v0.1.5 release/mercavilo.apk release/mercavilo.apk.sha256 --target "$GITHUB_SHA" --title 'Mercavilo 0.1.5' --notes 'Atualização do Mercavilo: sugestões locais de produtos já comprados, prevenção de duplicados e adição offline diretamente pela busca. Instalação sobre a versão anterior condicionada à mesma assinatura Android.'
