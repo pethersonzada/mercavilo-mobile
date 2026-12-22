@@ -22,6 +22,9 @@ export async function searchProducts(search: string, page = 1): Promise<CatalogP
     if (!response.ok) throw new Error('Falha ao consultar produtos (HTTP ' + response.status + ').');
     const data: unknown = await response.json();
     if (!data || typeof data !== 'object' || !('items' in data) || !Array.isArray(data.items) || !('hasMore' in data) || typeof data.hasMore !== 'boolean') throw new Error('Resposta inválida do catálogo.');
+    if (!data.items.every((item: unknown) => item !== null && typeof item === 'object' && 'id' in item && typeof item.id === 'string' && 'name' in item && typeof item.name === 'string')) {
+      throw new Error('O catálogo retornou produtos incompletos.');
+    }
     return data as CatalogPage;
   } catch (error) {
     if (controller.signal.aborted) throw new Error('A consulta demorou demais. Tente novamente.');
