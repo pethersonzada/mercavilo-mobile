@@ -1,5 +1,5 @@
 import { useTheme } from '../../src/theme/ThemeProvider';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { AppText } from '../../src/components/AppText';
@@ -34,12 +34,14 @@ export default function CatalogScreen() {
   const availableTypes = typesFor(typeof params.query === 'string' ? params.query : '');
   useEffect(() => {
     if (typeof params.query === 'string' && params.query.trim()) {
+      latestQuery.current = params.query.trim();
       setQuery(params.query.trim());
       setSelectedType(null);
       setChoosingType(true);
     }
   }, [params.query, params.itemId]);
   const [query, setQuery] = useState('');
+  const latestQuery = useRef('');
   const [search, setSearch] = useState('');
   const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [page, setPage] = useState(1);
@@ -73,12 +75,12 @@ export default function CatalogScreen() {
     setLoading(true);
     setError('');
     searchProducts(search, page).then(result => {
-      if (!active) return;
+      if (!active || latestQuery.current.trim() !== search) return;
       setProducts(current => page === 1 ? result.items : [...current, ...result.items]);
       setHasMore(result.hasMore);
       setLoadedPage(page);
     }).catch((e: unknown) => {
-      if (active) {
+      if (active && latestQuery.current.trim() === search) {
         setHasMore(false);
         setError(e instanceof Error ? e.message : 'Erro de conexão.');
       }
@@ -92,6 +94,7 @@ export default function CatalogScreen() {
     setBrandFilter(null);
     const term = (typeof params.query === 'string' ? params.query : query).trim();
     const next = term;
+    latestQuery.current = next;
     setQuery(next);
     setSearch(next);
     setProducts([]);
@@ -196,7 +199,7 @@ export default function CatalogScreen() {
           testID="catalog-search"
           accessibilityLabel="Pesquisar produtos"
           value={query}
-          onChangeText={value => { setQuery(value); setSelectedType(null); setBrandFilter(null); }}
+          onChangeText={value => { latestQuery.current = value; setQuery(value); setSelectedType(null); setBrandFilter(null); }}
           onSubmitEditing={submit}
           returnKeyType="search"
           autoCorrect={false}
@@ -213,7 +216,7 @@ export default function CatalogScreen() {
           <AppText variant="subtitle">Buscas rápidas</AppText>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {['Arroz', 'Feijão', 'Leite', 'Café', 'Açúcar', 'Macarrão'].map(term => (
-              <Pressable key={term} accessibilityRole="button" onPress={() => { setQuery(term); setProducts([]); setNotice(''); setSearch(term); setPage(1); }} style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Pressable key={term} accessibilityRole="button" onPress={() => { latestQuery.current = term; setQuery(term); setProducts([]); setNotice(''); setSearch(term); setPage(1); }} style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <AppText>{term}</AppText>
               </Pressable>
             ))}
