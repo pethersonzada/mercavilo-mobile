@@ -68,3 +68,21 @@ test('migrates old lists to include the selected product name', async () => {
     'ALTER TABLE shopping_items ADD COLUMN selected_product_name TEXT',
   );
 });
+
+test('rejects invalid catalog selections before writing to SQLite', async () => {
+  await expect(selectShoppingProduct(0, 'product-1', 'Arroz')).rejects.toThrow('Seleção de produto inválida');
+  await expect(selectShoppingProduct(12, ' ', 'Arroz')).rejects.toThrow('Seleção de produto inválida');
+  await expect(selectShoppingProduct(12, 'product-1', ' ')).rejects.toThrow('Seleção de produto inválida');
+  expect(runAsync).not.toHaveBeenCalled();
+});
+
+test('preserves the selected variant when reusing a purchased item', async () => {
+  getFirstAsync.mockResolvedValue({ id: 12, checked: 1 });
+  await addShoppingItem('Arroz', 'product-1', 'Arroz branco 1 kg · Marca Teste');
+  expect(runAsync).toHaveBeenCalledWith(
+    expect.stringContaining('UPDATE shopping_items SET checked = 0, product_id = ?'),
+    'product-1',
+    'Arroz branco 1 kg · Marca Teste',
+    12,
+  );
+});
