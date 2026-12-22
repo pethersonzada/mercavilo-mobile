@@ -1,14 +1,23 @@
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { AppText } from '../../src/components/AppText';
 import { Screen } from '../../src/components/Screen';
 import { searchProducts, type CatalogProduct } from '../../src/features/catalog/api';
-import { addShoppingItem } from '../../src/features/lists/storage';
+import { addShoppingItem, selectShoppingProduct } from '../../src/features/lists/storage';
+
+function friendlyName(name: string): string {
+  const cleaned = name.replace(/\\s+/g, ' ').trim().toLocaleLowerCase('pt-BR');
+  return cleaned.replace(/(^|[\\s/-])([\\p{L}])/gu, (_, space: string, letter: string) => space + letter.toLocaleUpperCase('pt-BR'));
+}
 
 export default function CatalogScreen() {
   const { colors, isDark } = useTheme();
+  const params = useLocalSearchParams<{ query?: string; itemId?: string }>();
+  const router = useRouter();
+  const linkedItemId = typeof params.itemId === 'string' && /^\\d+$/.test(params.itemId) ? Number(params.itemId) : null;
+  useEffect(() => { if (typeof params.query === 'string' && params.query.trim()) setQuery(params.query.trim()); }, [params.query]);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [products, setProducts] = useState<CatalogProduct[]>([]);
@@ -73,14 +82,26 @@ export default function CatalogScreen() {
   };
   const add = async (product: CatalogProduct) => {
     try {
-      await addShoppingItem(product.name, product.id);
-      setNotice(product.name + ' adicionado à lista.');
+      if (linkedItemId !== null) {
+        await selectShoppingProduct(linkedItemId, product.id);
+        router.replace('/(tabs)/listas');
+        return;
+      }
+      await addShoppingItem(query.trim() || friendlyName(product.name), product.id);
+      setNotice('Produto adicionado à lista.');
     } catch { setNotice('Não foi possível salvar na lista.'); }
   };
+  const groups = new Map<string, CatalogProduct[]>();
+  for (const product of sortedProducts) {
+    const brand = product.brand?.name?.trim() || 'Sem marca informada';
+    const current = groups.get(brand) ?? [];
+    current.push(product);
+    groups.set(brand, current);
+  }
   return (
     <Screen>
-      <AppText variant="title" style={{ fontSize: 28 }}>Encontrar produtos</AppText>
-      <AppText muted>Pesquise pelo nome do produto. Adicione à lista com um toque.</AppText>
+      <AppText variant="title" style={{ fontSize: 28 }}>Catálogo</AppText>
+      <AppText muted>{linkedItemId !== null ? 'Escolha a marca para o item da sua lista.' : 'Encontre marcas e embalagens.'}</AppText>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <TextInput
           testID="catalog-search"
@@ -98,7 +119,7 @@ export default function CatalogScreen() {
           <AppText style={{ color: isDark ? '#102518' : '#FFFFFF', fontWeight: '700' }}>Buscar</AppText>
         </Pressable>
       </View>
-      {!search && (
+      {!search && !query.trim() && (
         <>
           <AppText variant="subtitle">Buscas rápidas</AppText>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -108,14 +129,11 @@ export default function CatalogScreen() {
               </Pressable>
             ))}
           </View>
-          <View style={[styles.empty, { backgroundColor: colors.primarySoft }]}>
-            <AppText variant="subtitle">O que você precisa comprar?</AppText>
-            <AppText muted>Escolha uma busca rápida ou digite um produto acima para consultar o catálogo.</AppText>
-          </View>
+
         </>
       )}
       {!!search && <AppText variant="subtitle">Resultados para “{search}”</AppText>}
-      {!!query.trim() && (
+      {!!query.trim() && linkedItemId === null && (
         <Pressable accessibilityRole="button" accessibilityLabel={'Adicionar ' + query.trim() + ' sem catálogo'} disabled={manualSaving} onPress={() => void addManual()} style={[styles.manual, { backgroundColor: colors.primarySoft }]}>
           <View style={{ flex: 1, gap: 3 }}>
             <AppText style={{ color: colors.primary, fontWeight: '700' }}>Adicionar “{query.trim()}” à minha lista</AppText>
@@ -126,15 +144,28 @@ export default function CatalogScreen() {
       )}
       {!!notice && <View style={[styles.notice, { backgroundColor: colors.primarySoft }]}><AppText>{notice}</AppText></View>}
       {!!error && <View><AppText style={{ color: colors.danger }}>{error}</AppText><Pressable onPress={() => setRefresh(v => v + 1)}><AppText style={{ color: colors.primary }}>Tentar novamente</AppText></Pressable></View>}
-      {sortedProducts.map(product => (
-        <View key={product.id} style={[styles.result, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <AppText style={{ fontWeight: '700' }}>{product.name}</AppText>
-            <AppText variant="caption" muted>{[product.category?.name, product.quantity && product.unit ? product.quantity + ' ' + product.unit : null].filter(Boolean).join(' · ')}</AppText>
+      {[...groups.entries()].map(([brand, variants]) => (
+        <View key={brand} style={{ gap: 8 }}>
+          <View style={styles.brandHeading}>
+            <AppText variant="subtitle">{friendlyName(brand)}</AppText>
+            <AppText variant="caption" muted>{variants.length} {variants.length === 1 ? 'opção' : 'opções'}</AppText>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={'Adicionar ' + product.name + ' à lista'} onPress={() => void add(product)} style={[styles.addButton, { backgroundColor: colors.primarySoft }]}>
-            <AppText style={{ color: colors.primary, fontSize: 23, fontWeight: '600' }}>+</AppText>
-          </Pressable>
+          <View style={[styles.brandGroup, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            {variants.map((product, index) => (
+              <View key={product.id}>
+                {index > 0 && <View style={[styles.separator, { backgroundColor: colors.border }]} />}
+                <View style={styles.result}>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <AppText style={{ fontWeight: '600' }}>{friendlyName(product.name)}</AppText>
+                    <AppText variant="caption" muted>{[product.quantity && product.unit ? product.quantity + ' ' + product.unit : null, product.category?.name].filter(Boolean).join(' · ')}</AppText>
+                  </View>
+                  <Pressable accessibilityRole="button" accessibilityLabel={(linkedItemId !== null ? 'Selecionar ' : 'Adicionar ') + product.name} onPress={() => void add(product)} style={[styles.addButton, { backgroundColor: colors.primarySoft }]}>
+                    <AppText style={{ color: colors.primary, fontSize: linkedItemId !== null ? 13 : 23, fontWeight: '700' }}>{linkedItemId !== null ? 'Escolher' : '+'}</AppText>
+                  </Pressable>
+                </View>
+              </View>
+            ))}
+          </View>
         </View>
       ))}
       {loading && <ActivityIndicator color={colors.primary} />}
@@ -150,6 +181,9 @@ const styles = StyleSheet.create({
   empty: { borderRadius: 18, padding: 20, gap: 8, marginTop: 8 },
   notice: { borderRadius: 12, padding: 12 },
   manual: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, padding: 14 },
-  result: { borderWidth: 1, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  brandGroup: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
+  separator: { height: 1, marginHorizontal: 14 },
+  result: { padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   addButton: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
 });
