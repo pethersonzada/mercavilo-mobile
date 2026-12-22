@@ -156,7 +156,7 @@ export default function TabsLayout() {
         options={{
           title: 'Início',
           tabBarButtonTestID: 'tab-inicio',
-          tabBarIcon: ({ color }) => <TabIcon name="home" color={color} />,
+          tabBarIcon: ({ color }) => <TabIcon name="home" color={String(color ?? '#647067')} />,
         }}
       />
       <Tabs.Screen
@@ -164,7 +164,7 @@ export default function TabsLayout() {
         options={{
           title: 'Listas',
           tabBarButtonTestID: 'tab-listas',
-          tabBarIcon: ({ color }) => <TabIcon name="lists" color={color} />,
+          tabBarIcon: ({ color }) => <TabIcon name="lists" color={String(color ?? '#647067')} />,
         }}
       />
       <Tabs.Screen
@@ -172,7 +172,7 @@ export default function TabsLayout() {
         options={{
           title: 'Catálogo',
           tabBarButtonTestID: 'tab-catalogo',
-          tabBarIcon: ({ color }) => <TabIcon name="catalog" color={color} />,
+          tabBarIcon: ({ color }) => <TabIcon name="catalog" color={String(color ?? '#647067')} />,
         }}
       />
       <Tabs.Screen
@@ -180,7 +180,7 @@ export default function TabsLayout() {
         options={{
           title: 'Histórico',
           tabBarButtonTestID: 'tab-historico',
-          tabBarIcon: ({ color }) => <TabIcon name="history" color={color} />,
+          tabBarIcon: ({ color }) => <TabIcon name="history" color={String(color ?? '#647067')} />,
         }}
       />
       <Tabs.Screen
@@ -188,7 +188,7 @@ export default function TabsLayout() {
         options={{
           title: 'Ajustes',
           tabBarButtonTestID: 'tab-configuracoes',
-          tabBarIcon: ({ color }) => <TabIcon name="settings" color={color} />,
+          tabBarIcon: ({ color }) => <TabIcon name="settings" color={String(color ?? '#647067')} />,
         }}
       />
     </Tabs>
