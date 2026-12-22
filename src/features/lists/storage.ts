@@ -28,3 +28,9 @@ export async function deleteShoppingItem(id: number): Promise<void> {
   const db = await database();
   await db.runAsync('DELETE FROM shopping_items WHERE id = ?', id);
 }
+
+export async function selectShoppingProduct(itemId: number, productId: string): Promise<void> {
+  const db = await database();
+  const result = await db.runAsync('UPDATE shopping_items SET product_id = ? WHERE id = ?', productId, itemId);
+  if (result.changes === 0) throw new Error('Item não encontrado');
+}
