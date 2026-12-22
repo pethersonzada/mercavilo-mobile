@@ -7,6 +7,7 @@ export type CatalogProduct = {
   quantity: string | number | null;
   unit: string | null;
   category: { name: string } | null;
+  brand: { name: string } | null;
   barcodes: { gtin: string }[];
 };
 export type CatalogPage = { items: CatalogProduct[]; page: number; limit: number; hasMore: boolean };
