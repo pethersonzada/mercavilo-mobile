@@ -41,6 +41,24 @@ def wait_for(expected: str, limit: int = 90) -> list[dict[str, str]]:
     print("Textos presentes:", [n.get("text", "") for n in last if n.get("text")])
     raise AssertionError(f"Não apareceu na interface Android: {expected}")
 
+def scroll_to(expected: str, attempts: int = 8) -> None:
+    """Encontra texto no conteúdo rolável, inclusive após expandir um painel."""
+    for _ in range(attempts):
+        current = nodes()
+        if any(matches(node, expected) for node in current):
+            return
+        scrollable = next((node for node in current if node.get("scrollable") == "true"), None)
+        if scrollable is None:
+            raise AssertionError(f"Área rolável não encontrada ao procurar: {expected}")
+        bound = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", scrollable["bounds"])
+        if bound is None:
+            raise AssertionError("Limites inválidos da área rolável")
+        x1, y1, x2, y2 = (int(value) for value in bound.groups())
+        x = (x1 + x2) // 2
+        adb("shell", "input", "swipe", str(x), str(y2 - (y2-y1)//5), str(x), str(y1 + (y2-y1)//5), "400")
+        time.sleep(1)
+    raise AssertionError(f"Não encontrado após rolagem: {expected}")
+
 def screenshot(label: str) -> None:
     file = ARTIFACTS / f"{label}.png"
     with file.open("wb") as target:
@@ -92,27 +110,11 @@ def main() -> None:
         wait_for(expected, limit=25)
         screenshot(picture)
     tap_tab("Ajustes", "tab-configuracoes")
-    # Role dentro da área realmente visível, independentemente da resolução do emulador.
-    for attempt in range(8):
-        current = nodes()
-        if any(matches(node, "Diagnóstico e conectividade") for node in current):
-            break
-        scrollable = next((node for node in current if node.get("scrollable") == "true"), None)
-        if scrollable is None:
-            raise AssertionError("Área rolável de Ajustes não encontrada")
-        bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", scrollable["bounds"])
-        if bounds is None:
-            raise AssertionError("Limites inválidos da área rolável de Ajustes")
-        x1, y1, x2, y2 = (int(value) for value in bounds.groups())
-        x = (x1 + x2) // 2
-        top = y1 + (y2 - y1) // 5
-        bottom = y2 - (y2 - y1) // 5
-        adb("shell", "input", "swipe", str(x), str(bottom), str(x), str(top), "400")
-        time.sleep(1)
-    else:
-        raise AssertionError("Diagnóstico não encontrado após rolagem de Ajustes")
+    scroll_to("Diagnóstico e conectividade")
     tap_button("Diagnóstico e conectividade")
+    scroll_to("Banco no aparelho:")
     wait_for("Banco no aparelho: Disponível", limit=100)
+    scroll_to("Backend local:")
     wait_for("Backend local: Disponível", limit=60)
     # Desliga o NestJS para comprovar a navegação sem API real.
     pid = int(Path("backend.pid").read_text().strip())
@@ -126,6 +128,7 @@ def main() -> None:
     else:
         raise AssertionError("NestJS ainda responde após desligamento")
 
+    scroll_to("Verificar novamente")
     tap_button("Verificar novamente")
     wait_for("Backend local: Indisponível", limit=45)
     wait_for("Banco no aparelho: Disponível", limit=30)
