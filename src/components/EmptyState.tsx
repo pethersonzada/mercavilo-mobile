@@ -13,7 +13,7 @@ export function EmptyState({ title, description }: Props) {
       testID="empty-state"
     >
       <View style={[styles.tag, { backgroundColor: colors.primarySoft }]}>
-        <AppText variant="caption" style={[styles.tagText, { color: colors.primary }]}>
+        <AppText variant="caption" style={{ ...styles.tagText, color: colors.primary }}>
           EM PREPARAÇÃO
         </AppText>
       </View>
