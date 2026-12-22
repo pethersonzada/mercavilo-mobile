@@ -6,7 +6,7 @@ import { AppText } from '../../src/components/AppText';
 import { Screen } from '../../src/components/Screen';
 import { searchProducts, type CatalogProduct } from '../../src/features/catalog/api';
 import { presentProduct, uniqueProductsById } from '../../src/features/catalog/presentation';
-import { matchesVariant } from '../../src/features/catalog/variants';
+import { matchesVariant, variantAliases } from '../../src/features/catalog/variants';
 import { addShoppingItem, selectShoppingProduct } from '../../src/features/lists/storage';
 
 const MAX_AUTO_VARIANT_PAGES = 5;
@@ -34,6 +34,7 @@ export default function CatalogScreen() {
   const router = useRouter();
   const linkedItemId = typeof params.itemId === 'string' && /^\d+$/.test(params.itemId) ? Number(params.itemId) : null;
   const [selectedType, setSelectedType] = useState<string | null>(null);
+  const serverVariant = selectedType && selectedType !== 'Outros' && !variantAliases[selectedType] ? selectedType : undefined;
   const [choosingType, setChoosingType] = useState(true);
   useEffect(() => {
     if (typeof params.query === 'string' && params.query.trim()) {
@@ -81,7 +82,7 @@ export default function CatalogScreen() {
     let active = true;
     setLoading(true);
     setError('');
-    searchProducts(search, page).then(result => {
+    searchProducts(search, page, serverVariant).then(result => {
       if (!active || latestQuery.current.trim() !== search) return;
       setProducts(current => uniqueProductsById(page === 1 ? result.items : [...current, ...result.items]));
       setHasMore(result.hasMore && result.items.length > 0);
@@ -94,7 +95,7 @@ export default function CatalogScreen() {
     })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [search, page, refresh, typeStep]);
+  }, [search, page, refresh, typeStep, serverVariant]);
   const submit = () => { latestQuery.current = query.trim(); setLoadedPage(0); setProducts([]); setHasMore(false); setError(''); setNotice(''); setBrandFilter(null); setPage(1); setSearch(query.trim()); setChoosingType(false); setRefresh(v => v + 1); };
   const chooseType = (type: string | null) => {
     setSelectedType(type);
@@ -112,13 +113,13 @@ export default function CatalogScreen() {
   };
   const normalized = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
   const matchingType = products.filter(product => matchesVariant(product, selectedType, availableTypes));
-  const searchingMoreForType = query.trim() === search && !!selectedType && matchingType.length === 0 && hasMore && page < MAX_AUTO_VARIANT_PAGES && !error;
+  const searchingMoreForType = query.trim() === search && !!selectedType && matchingType.length === 0 && hasMore && !serverVariant && page < MAX_AUTO_VARIANT_PAGES && !error;
   const visibleProducts = query.trim() !== search ? [] : selectedType ? matchingType : products;
   useEffect(() => {
-    if (!typeStep && query.trim() === search && selectedType && !loading && !error && hasMore && loadedPage === page && page < MAX_AUTO_VARIANT_PAGES && matchingType.length === 0) {
+    if (!typeStep && query.trim() === search && selectedType && !loading && !error && hasMore && loadedPage === page && !serverVariant && page < MAX_AUTO_VARIANT_PAGES && matchingType.length === 0) {
       setPage(current => current + 1);
     }
-  }, [typeStep, query, search, selectedType, loading, error, hasMore, loadedPage, page, products.length, matchingType.length]);
+  }, [typeStep, query, search, selectedType, loading, error, hasMore, loadedPage, page, products.length, matchingType.length, serverVariant]);
   const sortedProducts = [...visibleProducts].sort((a, b) => {
     const term = normalized(search);
     const rank = (product: CatalogProduct) => {
