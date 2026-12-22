@@ -225,7 +225,7 @@ export default function CatalogScreen() {
       ))}
       {!typeStep && loading && <ActivityIndicator color={colors.primary} />}
       {!typeStep && !loading && !!search && !error && visibleProducts.length === 0 && <AppText muted>Nenhum resultado. Tente um nome mais simples.</AppText>}
-      {!choosingType && !loading && !error && hasMore && <Pressable accessibilityRole="button" onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, borderWidth: 1 }]}><AppText style={{ color: colors.primary, textAlign: 'center', fontWeight: '700' }}>Mostrar mais produtos</AppText></Pressable>}
+      {!typeStep && !loading && !error && hasMore && <Pressable accessibilityRole="button" onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, borderWidth: 1 }]}><AppText style={{ color: colors.primary, textAlign: 'center', fontWeight: '700' }}>Mostrar mais produtos</AppText></Pressable>}
     </Screen>
   );
 }
