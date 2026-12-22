@@ -116,13 +116,13 @@ export default function CatalogScreen() {
   const matchingType = selectedType && selectedType !== 'Outros'
     ? products.filter(product => typeTerms.some(term => normalized(product.name).includes(term)))
     : products;
-  const searchingMoreForType = !!selectedType && selectedType !== 'Outros' && matchingType.length === 0 && hasMore && page < 5 && !error;
-  const visibleProducts = selectedType && selectedType !== 'Outros' ? matchingType : products;
+  const searchingMoreForType = query.trim() === search && !!selectedType && selectedType !== 'Outros' && matchingType.length === 0 && hasMore && page < 5 && !error;
+  const visibleProducts = query.trim() !== search ? [] : selectedType && selectedType !== 'Outros' ? matchingType : products;
   useEffect(() => {
-    if (!typeStep && selectedType && selectedType !== 'Outros' && !loading && !error && hasMore && loadedPage === page && page < 5 && products.length > 0 && matchingType.length === 0) {
+    if (!typeStep && query.trim() === search && selectedType && selectedType !== 'Outros' && !loading && !error && hasMore && loadedPage === page && page < 5 && products.length > 0 && matchingType.length === 0) {
       setPage(current => current + 1);
     }
-  }, [typeStep, selectedType, loading, error, hasMore, loadedPage, page, products.length, matchingType.length]);
+  }, [typeStep, query, search, selectedType, loading, error, hasMore, loadedPage, page, products.length, matchingType.length]);
   const sortedProducts = [...visibleProducts].sort((a, b) => {
     const term = normalized(search);
     const rank = (product: CatalogProduct) => {
