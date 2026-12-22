@@ -51,6 +51,7 @@ export default function CatalogScreen() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [manualSaving, setManualSaving] = useState(false);
+  const selectingProduct = useRef(false);
   const [refresh, setRefresh] = useState(0);
   const [brandFilter, setBrandFilter] = useState<string | null>(null);
   useEffect(() => {
@@ -153,6 +154,8 @@ export default function CatalogScreen() {
     return label + ' · ' + friendlyName(brand);
   };
   const add = async (product: CatalogProduct) => {
+    if (selectingProduct.current) return;
+    selectingProduct.current = true;
     try {
       if (linkedItemId !== null) {
         await selectShoppingProduct(linkedItemId, product.id, selectionLabel(product));
@@ -162,6 +165,7 @@ export default function CatalogScreen() {
       await addShoppingItem(query.trim() || friendlyName(product.name), product.id, selectionLabel(product));
       setNotice('Produto adicionado à lista.');
     } catch { setNotice('Não foi possível salvar na lista.'); }
+    finally { selectingProduct.current = false; }
   };
   const groups = new Map<string, CatalogProduct[]>();
   for (const product of sortedProducts) {
