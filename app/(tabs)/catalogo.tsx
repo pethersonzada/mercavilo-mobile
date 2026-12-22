@@ -1,3 +1,4 @@
+import { useTheme } from '../../src/theme/ThemeProvider';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -8,6 +9,7 @@ import { addShoppingItem } from '../../src/features/lists/storage';
 import { colors, radii, spacing } from '../../src/theme/tokens';
 
 export default function CatalogScreen() {
+  const { colors, isDark } = useTheme();
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [products, setProducts] = useState<CatalogProduct[]>([]);
@@ -41,20 +43,20 @@ export default function CatalogScreen() {
     <Screen>
       <AppText variant="title">Catálogo</AppText>
       <AppText muted>Busque produtos reais e adicione à sua lista, mesmo para usar depois sem internet.</AppText>
-      <TextInput testID="catalog-search" value={query} onChangeText={setQuery} onSubmitEditing={submit} returnKeyType="search" placeholder="Ex.: arroz, leite, café" style={styles.input} />
-      <Pressable accessibilityRole="button" onPress={submit} style={styles.button}><AppText style={styles.buttonText}>Buscar</AppText></Pressable>
+      <TextInput testID="catalog-search" value={query} onChangeText={setQuery} onSubmitEditing={submit} returnKeyType="search" placeholder="Ex.: arroz, leite, café" style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]} placeholderTextColor={colors.muted} />
+      <Pressable accessibilityRole="button" onPress={submit} style={[styles.button, { backgroundColor: colors.primary }]}><AppText style={[styles.buttonText, { color: isDark ? '#102518' : '#FFFFFF' }]}>Buscar</AppText></Pressable>
       {!!notice && <AppText>{notice}</AppText>}
-      {!!error && <View><AppText style={styles.error}>{error}</AppText><Pressable onPress={() => setRefresh(v => v + 1)}><AppText style={styles.link}>Tentar novamente</AppText></Pressable></View>}
+      {!!error && <View><AppText style={[styles.error, { color: colors.danger }]}>{error}</AppText><Pressable onPress={() => setRefresh(v => v + 1)}><AppText style={[styles.link, { color: colors.primary }]}>Tentar novamente</AppText></Pressable></View>}
       {products.map(product => (
-        <View key={product.id} style={styles.card}>
+        <View key={product.id} style={[styles.card, { backgroundColor: colors.surface }]}>
           <AppText style={styles.productName}>{product.name}</AppText>
           <AppText variant="caption" muted>{[product.category?.name, product.quantity && product.unit ? product.quantity + ' ' + product.unit : null, product.barcodes?.[0]?.gtin].filter(Boolean).join(' · ')}</AppText>
-          <Pressable accessibilityRole="button" onPress={() => void add(product)} style={styles.add}><AppText style={styles.link}>+ Adicionar à lista</AppText></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => void add(product)} style={styles.add}><AppText style={[styles.link, { color: colors.primary }]}>+ Adicionar à lista</AppText></Pressable>
         </View>
       ))}
       {loading && <ActivityIndicator color={colors.primary} />}
       {!loading && !error && products.length === 0 && <AppText muted>Nenhum produto encontrado.</AppText>}
-      {!loading && hasMore && <Pressable accessibilityRole="button" onPress={() => setPage(v => v + 1)} style={styles.button}><AppText style={styles.buttonText}>Carregar mais</AppText></Pressable>}
+      {!loading && hasMore && <Pressable accessibilityRole="button" onPress={() => setPage(v => v + 1)} style={[styles.button, { backgroundColor: colors.primary }]}><AppText style={[styles.buttonText, { color: isDark ? '#102518' : '#FFFFFF' }]}>Carregar mais</AppText></Pressable>}
     </Screen>
   );
 }
