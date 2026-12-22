@@ -92,3 +92,16 @@ test('rejects malformed product barcodes', async () => {
   respond([{ ...product, barcodes: [{ gtin: 123 }] }]);
   await expect(searchProducts('arroz')).rejects.toThrow('produtos incompletos');
 });
+
+test('rejects nonnumeric pagination values', async () => {
+  jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true,
+    json: async () => ({ items: [product], page: '1', limit: 30, hasMore: false }),
+  } as Response);
+  await expect(searchProducts('arroz')).rejects.toThrow('Resposta inválida do catálogo');
+});
+
+test('rejects a product with missing barcode collection', async () => {
+  respond([{ ...product, barcodes: undefined }]);
+  await expect(searchProducts('arroz')).rejects.toThrow('produtos incompletos');
+});
