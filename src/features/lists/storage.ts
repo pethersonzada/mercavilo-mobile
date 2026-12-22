@@ -43,7 +43,11 @@ export async function deleteShoppingItem(id: number): Promise<void> {
 }
 
 export async function selectShoppingProduct(itemId: number, productId: string, productName: string): Promise<void> {
+  const selectedName = productName.trim();
+  if (!Number.isSafeInteger(itemId) || itemId <= 0 || !productId.trim() || !selectedName) {
+    throw new Error('Seleção de produto inválida');
+  }
   const db = await database();
-  const result = await db.runAsync('UPDATE shopping_items SET product_id = ?, selected_product_name = ? WHERE id = ?', productId, productName.trim(), itemId);
+  const result = await db.runAsync('UPDATE shopping_items SET product_id = ?, selected_product_name = ? WHERE id = ?', productId.trim(), selectedName, itemId);
   if (result.changes === 0) throw new Error('Item não encontrado');
 }
