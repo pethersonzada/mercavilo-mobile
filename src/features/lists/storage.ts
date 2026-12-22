@@ -13,6 +13,11 @@ export async function addShoppingItem(name: string, productId: string | null = n
   const value = name.trim();
   if (!value || value.length > 200) throw new Error('Nome inválido');
   const db = await database();
+  const existing = await db.getFirstAsync<{ id: number; checked: number }>('SELECT id, checked FROM shopping_items WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1', value);
+  if (existing) {
+    if (existing.checked) await db.runAsync('UPDATE shopping_items SET checked = 0 WHERE id = ?', existing.id);
+    return;
+  }
   await db.runAsync('INSERT INTO shopping_items (name, product_id) VALUES (?, ?)', value, productId);
 }
 export async function toggleShoppingItem(id: number, checked: boolean): Promise<void> {
