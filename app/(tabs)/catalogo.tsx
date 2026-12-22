@@ -5,6 +5,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { AppText } from '../../src/components/AppText';
 import { Screen } from '../../src/components/Screen';
 import { searchProducts, type CatalogProduct } from '../../src/features/catalog/api';
+import { presentProduct, uniqueProductsById } from '../../src/features/catalog/presentation';
 import { addShoppingItem, selectShoppingProduct } from '../../src/features/lists/storage';
 
 function friendlyName(name: string): string {
@@ -54,6 +55,7 @@ export default function CatalogScreen() {
   const selectingProduct = useRef(false);
   const [refresh, setRefresh] = useState(0);
   const [brandFilter, setBrandFilter] = useState<string | null>(null);
+  const [expandedOriginalIds, setExpandedOriginalIds] = useState<string[]>([]);
   useEffect(() => {
     const term = query.trim();
     if (typeStep) return;
@@ -77,7 +79,7 @@ export default function CatalogScreen() {
     setError('');
     searchProducts(search, page).then(result => {
       if (!active || latestQuery.current.trim() !== search) return;
-      setProducts(current => page === 1 ? result.items : [...current, ...result.items]);
+      setProducts(current => uniqueProductsById(page === 1 ? result.items : [...current, ...result.items]));
       setHasMore(result.hasMore);
       setLoadedPage(page);
     }).catch((e: unknown) => {
@@ -148,7 +150,7 @@ export default function CatalogScreen() {
     }
   };
   const selectionLabel = (product: CatalogProduct) => {
-    const label = friendlyName(product.name);
+    const label = friendlyName(presentProduct(product).displayName);
     const brand = product.brand?.name?.trim();
     if (!brand || label.toLocaleLowerCase('pt-BR').includes(brand.toLocaleLowerCase('pt-BR'))) return label;
     return label + ' · ' + friendlyName(brand);
@@ -259,8 +261,12 @@ export default function CatalogScreen() {
                 {index > 0 && <View style={[styles.separator, { backgroundColor: colors.border }]} />}
                 <View style={styles.result}>
                   <View style={{ flex: 1, gap: 3 }}>
-                    <AppText style={{ fontWeight: '600' }}>{friendlyName(product.name)}</AppText>
-                    <AppText variant="caption" muted>{[product.quantity && product.unit ? product.quantity + ' ' + product.unit : null, product.category?.name].filter(Boolean).join(' · ')}</AppText>
+                    <AppText style={{ fontWeight: '600' }}>{friendlyName(presentProduct(product).displayName)}</AppText>
+                    <Pressable accessibilityRole="button" accessibilityLabel={'Ver nome original de ' + product.name} onPress={() => setExpandedOriginalIds(current => current.includes(product.id) ? current.filter(id => id !== product.id) : [...current, product.id])}>
+                      <AppText variant="caption" style={{ color: colors.primary }}>{expandedOriginalIds.includes(product.id) ? 'Ocultar nome original' : 'Ver nome original'}</AppText>
+                    </Pressable>
+                    {expandedOriginalIds.includes(product.id) && <AppText variant="caption" muted>{product.name}</AppText>}
+                    <AppText variant="caption" muted>{[presentProduct(product).packageLabel, product.category?.name?.toLowerCase() === 'commodities' ? null : product.category?.name].filter(Boolean).join(' · ')}</AppText>
                   </View>
                   <Pressable accessibilityRole="button" accessibilityLabel={(linkedItemId !== null ? 'Selecionar ' : 'Adicionar ') + product.name} onPress={() => void add(product)} style={[styles.addButton, { backgroundColor: colors.primarySoft }]}>
                     <AppText style={{ color: colors.primary, fontSize: linkedItemId !== null ? 13 : 23, fontWeight: '700' }}>{linkedItemId !== null ? 'Escolher' : '+'}</AppText>
