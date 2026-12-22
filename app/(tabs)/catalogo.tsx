@@ -31,8 +31,6 @@ export default function CatalogScreen() {
   const linkedItemId = typeof params.itemId === 'string' && /^\d+$/.test(params.itemId) ? Number(params.itemId) : null;
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [choosingType, setChoosingType] = useState(true);
-  const availableTypes = typesFor(query);
-  const typeStep = choosingType && availableTypes.length > 0;
   useEffect(() => {
     if (typeof params.query === 'string' && params.query.trim()) {
       latestQuery.current = params.query.trim();
@@ -42,6 +40,8 @@ export default function CatalogScreen() {
     }
   }, [params.query, params.itemId]);
   const [query, setQuery] = useState('');
+  const availableTypes = typesFor(query);
+  const typeStep = choosingType && availableTypes.length > 0;
   const latestQuery = useRef('');
   const [search, setSearch] = useState('');
   const [products, setProducts] = useState<CatalogProduct[]>([]);
