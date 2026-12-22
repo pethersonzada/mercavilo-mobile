@@ -14,15 +14,15 @@ export const light = {
   onPrimary: '#FFFFFF',
 };
 export const dark = {
-  background: '#101713',
-  surface: '#1B2720',
-  primary: '#82D5A5',
-  primarySoft: '#233B2D',
-  text: '#F0F6F1',
-  muted: '#B3C4B9',
-  border: '#34463A',
-  danger: '#FF9696',
-  onPrimary: '#102518',
+  background: '#111416',
+  surface: '#1D2325',
+  primary: '#91CDB2',
+  primarySoft: '#263B33',
+  text: '#F2F5F3',
+  muted: '#AAB7B1',
+  border: '#35403B',
+  danger: '#F3A4A4',
+  onPrimary: '#10251B',
 };
 type Preference = 'system' | 'light' | 'dark';
 const Context = createContext<{
