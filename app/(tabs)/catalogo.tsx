@@ -138,14 +138,20 @@ export default function CatalogScreen() {
       setManualSaving(false);
     }
   };
+  const selectionLabel = (product: CatalogProduct) => {
+    const label = friendlyName(product.name);
+    const brand = product.brand?.name?.trim();
+    if (!brand || label.toLocaleLowerCase('pt-BR').includes(brand.toLocaleLowerCase('pt-BR'))) return label;
+    return label + ' · ' + friendlyName(brand);
+  };
   const add = async (product: CatalogProduct) => {
     try {
       if (linkedItemId !== null) {
-        await selectShoppingProduct(linkedItemId, product.id, friendlyName(product.name));
+        await selectShoppingProduct(linkedItemId, product.id, selectionLabel(product));
         router.replace('/(tabs)/listas');
         return;
       }
-      await addShoppingItem(query.trim() || friendlyName(product.name), product.id, friendlyName(product.name));
+      await addShoppingItem(query.trim() || friendlyName(product.name), product.id, selectionLabel(product));
       setNotice('Produto adicionado à lista.');
     } catch { setNotice('Não foi possível salvar na lista.'); }
   };
