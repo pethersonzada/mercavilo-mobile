@@ -40,7 +40,7 @@ export default function ListsScreen() {
   };
   const reuse = async (item: ShoppingItem) => {
     try {
-      await addShoppingItem(item.name, item.productId);
+      await addShoppingItem(item.name, item.productId, item.selectedProductName);
       setName('');
       await reload();
     } catch {
