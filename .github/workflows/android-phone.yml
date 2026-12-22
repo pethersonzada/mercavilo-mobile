@@ -3,7 +3,7 @@ name: APK para celular Android
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feat/usable-catalog-offline-list]
   workflow_dispatch:
 
 permissions:
