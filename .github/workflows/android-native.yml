@@ -39,7 +39,13 @@ jobs:
         run: npx expo prebuild --platform android --no-install --non-interactive
       - name: Compilar APK com JavaScript incorporado
         working-directory: android
-        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon --max-workers=2
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon --max-workers=2 && exit 0
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Gradle falhou; tentando novamente ($attempt/3)..."
+            sleep 20
+          done
       - name: Conferir JavaScript incorporado ao APK
         shell: bash
         run: |
