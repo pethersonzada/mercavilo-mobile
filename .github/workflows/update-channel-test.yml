@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/update-channel-test.yml'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: write

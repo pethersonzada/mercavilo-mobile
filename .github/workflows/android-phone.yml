@@ -53,3 +53,9 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+  testar-canal-atualizacoes:
+    if: github.event_name == 'pull_request' && github.head_ref == 'feat/usable-catalog-offline-list'
+    uses: ./.github/workflows/update-channel-test.yml
+    permissions:
+      contents: write
