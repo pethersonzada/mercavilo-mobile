@@ -82,7 +82,7 @@ def main() -> None:
     wait_for("Olá, vamos às compras?", limit=120)
     screenshot("inicio")
     for label, test_id, expected, picture in (
-        ("Listas", "tab-listas", "Lista de compras", "listas"),
+        ("Listas", "tab-listas", "Minha lista", "listas"),
         ("Catálogo", "tab-catalogo", "Encontrar produtos", "catalogo"),
         ("Histórico", "tab-historico", "Histórico em preparação", "historico"),
         ("Ajustes", "tab-configuracoes", "Aparência", "configuracoes"),
@@ -112,7 +112,7 @@ def main() -> None:
     wait_for("Banco no aparelho: Disponível", limit=30)
     screenshot("api-desligada")
     for label, test_id, expected in (
-        ("Listas", "tab-listas", "Lista de compras"),
+        ("Listas", "tab-listas", "Minha lista"),
         ("Catálogo", "tab-catalogo", "Encontrar produtos"),
         ("Início", "tab-inicio", "Olá, vamos às compras?"),
     ):
