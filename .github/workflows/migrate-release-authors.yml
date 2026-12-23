@@ -1,0 +1,76 @@
+name: Migrar autoria das releases históricas
+on:
+  push:
+    branches: [chore/migrate-release-ownership]
+    paths: [.github/workflows/migrate-release-authors.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar e conferir todas as releases antes de qualquer exclusão
+        env:
+          GH_TOKEN: ${{ secrets.MERCAVILO_RELEASE_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${GH_TOKEN:?MERCAVILO_RELEASE_TOKEN ausente}"
+          mkdir -p backup
+          for tag in v0.1.1 v0.1.2 v0.1.3 v0.1.4 v0.1.5 v0.1.6-teste; do
+            mkdir -p "backup/$tag/assets"
+            gh release view "$tag" --json tagName,name,body,isPrerelease,isDraft,assets > "backup/$tag/metadata.json"
+            gh release download "$tag" --dir "backup/$tag/assets"
+            jq -e '.assets | length > 0' "backup/$tag/metadata.json" >/dev/null
+            jq -r '.assets[] | [.name, (.size|tostring)] | @tsv' "backup/$tag/metadata.json" | while IFS=$'\t' read -r name size; do
+              test -f "backup/$tag/assets/$name"
+              test "$(stat -c %s "backup/$tag/assets/$name")" = "$size"
+            done
+            (cd "backup/$tag/assets" && sha256sum * > ../checksums.sha256)
+            if test -f "backup/$tag/assets/mercavilo.apk.sha256"; then
+              (cd "backup/$tag/assets" && sha256sum -c mercavilo.apk.sha256)
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-releases-originais
+          path: backup/
+          retention-days: 90
+          if-no-files-found: error
+  migrar:
+    needs: backup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: backup-releases-originais
+          path: backup
+      - name: Recriar releases com identidade pethersonzada
+        env:
+          GH_TOKEN: ${{ secrets.MERCAVILO_RELEASE_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${GH_TOKEN:?MERCAVILO_RELEASE_TOKEN ausente}"
+          who=$(gh api user --jq .login)
+          test "$who" = pethersonzada
+          for tag in v0.1.1 v0.1.2 v0.1.3 v0.1.4 v0.1.5 v0.1.6-teste; do
+            echo "Migrando $tag"
+            (cd "backup/$tag/assets" && sha256sum -c ../checksums.sha256)
+            gh release view "$tag" --json body --jq .body > "backup/$tag/old-body.txt"
+            diff -q "backup/$tag/old-body.txt" <(jq -r .body "backup/$tag/metadata.json")
+            gh release delete "$tag" --yes
+            name=$(jq -r .name "backup/$tag/metadata.json")
+            args=(--verify-tag --title "$name" --notes-file "backup/$tag/old-body.txt")
+            if test "$(jq -r .isPrerelease "backup/$tag/metadata.json")" = true; then args+=(--prerelease); fi
+            if ! gh release create "$tag" "backup/$tag/assets/"* "${args[@]}"; then
+              echo "::error::Recriação de $tag falhou. Backup está no artifact backup-releases-originais."
+              exit 1
+            fi
+            author=$(gh release view "$tag" --json author --jq .author.login)
+            test "$author" = pethersonzada
+            echo "$tag publicado por $author"
+          done
