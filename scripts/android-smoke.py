@@ -50,7 +50,7 @@ def scroll_to(expected: str, attempts: int = 8) -> None:
         scrollable = next((node for node in current if node.get("scrollable") == "true"), None)
         if scrollable is None:
             raise AssertionError(f"Área rolável não encontrada ao procurar: {expected}")
-        bound = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", scrollable["bounds"])
+        bound = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", scrollable["bounds"])
         if bound is None:
             raise AssertionError("Limites inválidos da área rolável")
         x1, y1, x2, y2 = (int(value) for value in bound.groups())
