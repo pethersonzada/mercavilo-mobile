@@ -1,4 +1,8 @@
-const { withAndroidManifest, withDangerousMod, withMainApplication } = require('expo/config-plugins');
+const {
+  withAndroidManifest,
+  withDangerousMod,
+  withMainApplication,
+} = require('expo/config-plugins');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -7,7 +11,9 @@ module.exports = function withUpdater(config) {
     const manifest = config.modResults.manifest;
     const permissions = (manifest['uses-permission'] ??= []);
     if (
-      !permissions.some((p) => p.$['android:name'] === 'android.permission.REQUEST_INSTALL_PACKAGES')
+      !permissions.some(
+        (p) => p.$['android:name'] === 'android.permission.REQUEST_INSTALL_PACKAGES',
+      )
     ) {
       permissions.push({ $: { 'android:name': 'android.permission.REQUEST_INSTALL_PACKAGES' } });
     }
