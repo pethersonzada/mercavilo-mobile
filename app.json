@@ -3,11 +3,14 @@
     "name": "Mercavilo",
     "slug": "mercavilo-mobile",
     "scheme": "mercavilo",
-    "version": "0.1.5",
+    "version": "0.1.6",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/images/mercavilo_etiqueta_tema_claro.png",
-    "plugins": ["expo-router", "./plugins/with-updater.cjs"],
+    "plugins": [
+      "expo-router",
+      "./plugins/with-updater.cjs"
+    ],
     "experiments": {
       "typedRoutes": true
     },
@@ -16,7 +19,7 @@
     },
     "android": {
       "package": "br.com.mercavilo.mobile",
-      "versionCode": 6
+      "versionCode": 7
     }
   }
 }
