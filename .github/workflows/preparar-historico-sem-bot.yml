@@ -34,13 +34,12 @@ jobs:
           bot = b'41898282+github-actions[bot]@users.noreply.github.com'
           nome = b'Miguel Petherson'
           email = b'147556184+pethersonzada@users.noreply.github.com'
-          def corrigir(commit):
-              if commit.author_email == bot:
-                  commit.author_name = nome
-                  commit.author_email = email
-              if commit.committer_email == bot:
-                  commit.committer_name = nome
-                  commit.committer_email = email
+          if commit.author_email == bot:
+              commit.author_name = nome
+              commit.author_email = email
+          if commit.committer_email == bot:
+              commit.committer_name = nome
+              commit.committer_email = email
           PY
           git -C corrigido.git filter-repo --force --commit-callback "$(cat /tmp/corrigir-autoria.py)"
       - name: Verificar integridade e ausência do bot
