@@ -77,8 +77,9 @@ jobs:
           path: release
       - name: Publicar versão
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.MERCAVILO_RELEASE_TOKEN }}
         run: |
+          : "${GH_TOKEN:?Configure MERCAVILO_RELEASE_TOKEN para publicar releases como pethersonzada}"
           cd release
           sha256sum -c mercavilo.apk.sha256
           gh release create "$GITHUB_REF_NAME" mercavilo.apk mercavilo.apk.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
