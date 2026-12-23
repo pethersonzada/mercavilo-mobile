@@ -1,0 +1,36 @@
+name: Preparar correção da autoria histórica
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  auditar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar token de manutenção
+        env:
+          TOKEN: ${{ secrets.MERCAVILO_HISTORY_TOKEN }}
+        run: |
+          test -n "$TOKEN" || { echo "Segredo MERCAVILO_HISTORY_TOKEN ausente"; exit 1; }
+          login=$(GH_TOKEN="$TOKEN" gh api user --jq .login)
+          test "$login" = "pethersonzada" || { echo "Token pertence a $login, esperado pethersonzada"; exit 1; }
+      - name: Criar cópia integral do histórico
+        env:
+          TOKEN: ${{ secrets.MERCAVILO_HISTORY_TOKEN }}
+        run: |
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" clone --mirror "https://github.com/$GITHUB_REPOSITORY.git" historico-original.git
+          git -C historico-original.git bundle create ../historico-original.bundle --all
+      - name: Guardar backup antes de qualquer reescrita
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-historico-mercavilo
+          path: historico-original.bundle
+          retention-days: 30
+      - name: Auditar autoria do bot e referências
+        run: |
+          git -C historico-original.git log --all --format='%H %an <%ae> | %cn <%ce>' | grep -Ei 'github-actions\[bot\]|mercavilo-actions' || true
+          git -C historico-original.git for-each-ref --format='%(refname) %(objectname)' refs/heads refs/tags
+          echo "Auditoria concluída. Nenhuma referência remota foi modificada."
