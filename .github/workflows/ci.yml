@@ -17,6 +17,11 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
+      - name: Diagnosticar diferenças de formatação
+        if: failure()
+        run: |
+          npx prettier --write plugins/with-updater.cjs
+          git diff -- plugins/with-updater.cjs
       - run: npm run typecheck
       - run: npm test
       - run: npm run expo:check
