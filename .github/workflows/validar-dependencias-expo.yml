@@ -1,0 +1,38 @@
+name: Validar atualização de dependências Expo
+
+on:
+  push:
+    paths:
+      - .github/workflows/validar-dependencias-expo.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Atualizar dependências do Expo
+        run: |
+          npm install expo@~58.1.5 expo-linking@~58.0.18 expo-router@~58.1.2 expo-sqlite@~58.0.20
+          npm install --save-dev jest-expo@~58.0.18
+      - name: Validar lockfile e código
+        run: |
+          npm ci
+          npm run lint
+          npm run format:check
+          npm run typecheck
+          npm test
+          npm run expo:check
+      - name: Salvar arquivos atualizados
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependencias-expo-atualizadas
+          path: |
+            package.json
+            package-lock.json
