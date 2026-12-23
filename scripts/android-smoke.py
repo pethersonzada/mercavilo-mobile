@@ -97,6 +97,23 @@ def main() -> None:
     adb("install", "-r", "apk/app-release.apk", timeout=150)
     adb("shell", "am", "force-stop", PACKAGE)
     adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    # Emuladores lentos podem mostrar um ANR do Pixel Launcher sobre o app.
+    # Fechar somente esse diálogo do sistema e relançar o aplicativo.
+    for attempt in range(3):
+        current = nodes()
+        if any(matches(node, "Pixel Launcher isn't responding") for node in current):
+            print("ANR do Pixel Launcher detectado; fechando diálogo do sistema", flush=True)
+            selected = next((n for n in current if n.get("text") == "Close app"), None)
+            if selected:
+                bounds = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", selected["bounds"])
+                if bounds:
+                    x1, y1, x2, y2 = map(int, bounds.groups())
+                    adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+            adb("shell", "am", "force-stop", PACKAGE)
+            adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+        else:
+            break
+        time.sleep(4)
     wait_for("Olá, vamos às compras?", limit=120)
     screenshot("inicio")
     for label, test_id, expected, picture in (
