@@ -1,0 +1,57 @@
+name: Publicar dependências Expo validadas
+
+on:
+  push:
+    paths:
+      - .github/workflows/publicar-dependencias-expo.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obter repositório com credencial pessoal
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.MERCAVILO_HISTORY_TOKEN }}
+          persist-credentials: true
+      - name: Confirmar identidade da credencial
+        env:
+          GH_TOKEN: ${{ secrets.MERCAVILO_HISTORY_TOKEN }}
+        run: |
+          test -n "$GH_TOKEN"
+          test "$(gh api user --jq .login)" = "pethersonzada"
+      - name: Recuperar arquivos validados
+        env:
+          GH_TOKEN: ${{ secrets.MERCAVILO_HISTORY_TOKEN }}
+        run: |
+          gh run download 51414363856 --repo pethersonzada/mercavilo-mobile --name dependencias-expo-atualizadas --dir /tmp/expo-validado
+          cp /tmp/expo-validado/package.json package.json
+          cp /tmp/expo-validado/package-lock.json package-lock.json
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Revalidar dependências
+        run: |
+          npm ci
+          npm run lint
+          npm run format:check
+          npm run typecheck
+          npm test
+          npm run expo:check
+      - name: Publicar com autoria pessoal
+        run: |
+          git config user.name "Miguel Petherson"
+          git config user.email "147556184+pethersonzada@users.noreply.github.com"
+          git add package.json package-lock.json
+          if git diff --cached --quiet; then
+            echo "Dependências já atualizadas."
+          else
+            git commit -m "Atualiza as dependências do Expo e corrige a compatibilidade Android"
+            git push origin HEAD:main
+          fi
