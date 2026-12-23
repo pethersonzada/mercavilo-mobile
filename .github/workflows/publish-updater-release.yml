@@ -1,61 +1,8 @@
-name: Publicar release para atualizador Android
+name: Publicação legada desativada
 on:
-  workflow_run:
-    workflows: ["Android nativo (APK)"]
-    types: [completed]
-    branches: [feat/usable-catalog-offline-list]
-permissions:
-  contents: write
-  actions: read
+  workflow_dispatch:
 jobs:
-  publicar:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+  aviso:
     runs-on: ubuntu-latest
-    timeout-minutes: 65
-    env:
-      CI: '1'
-      EXPO_NO_TELEMETRY: '1'
-      EXPO_PUBLIC_API_URL: https://mercavilo-api.onrender.com
-      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-      - name: Confirmar versão Android
-        run: |
-          node -e "const c=require('./app.json').expo;if(c.version!=='0.1.6'||c.android.versionCode!==7)process.exit(1)"
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v4
-      - run: npm ci
-      - run: npm run expo:check
-      - run: npx expo prebuild --platform android --no-install --non-interactive
-      - name: Compilar APK para celular físico
-        working-directory: android
-        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon --max-workers=2
-      - name: Conferir versão, bundle e preparar SHA-256
-        run: |
-          set -euo pipefail
-          apk=android/app/build/outputs/apk/release/app-release.apk
-          unzip -l "$apk" | grep -q 'assets/index.android.bundle'
-          aapt dump badging "$apk" | grep -E "package: name='br.com.mercavilo.mobile' versionCode='7' versionName='0.1.6'"
-          cp "$apk" mercavilo.apk
-          sha256sum mercavilo.apk > mercavilo.apk.sha256
-      - name: Publicar versão detectável em Ajustes > Atualizações
-        run: |
-          set -euo pipefail
-          if gh release view v0.1.6 --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            echo "Release v0.1.6 já existe; não sobrescrever artefatos."
-            exit 1
-          fi
-          gh release create v0.1.6 mercavilo.apk mercavilo.apk.sha256 \
-            --repo "${{ github.repository }}" \
-            --target "${{ github.event.workflow_run.head_sha }}" \
-            --title "Mercavilo 0.1.6" \
-            --notes "Atualização detectável em Ajustes > Atualizações. APK Android versão 0.1.6 (versionCode 7), com SHA-256 para verificação nativa. CI de emulador aprovada: https://github.com/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}. Backend configurado para https://mercavilo-api.onrender.com; disponibilidade externa depende desse serviço."
+      - run: echo "Publicação movida para android-native.yml, com assinatura do certificado original."
