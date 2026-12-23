@@ -1,0 +1,33 @@
+name: Diagnosticar compilação nativa Worklets
+
+on:
+  push:
+    paths:
+      - .github/workflows/diagnosticar-worklets.yml
+
+permissions:
+  contents: read
+
+jobs:
+  diagnosticar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci
+      - name: Inspecionar versões e configuração CMake
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -p "'Worklets: ' + require('react-native-worklets/package.json').version"
+          node -p "'Expo Modules Core: ' + require('expo-modules-core/package.json').version"
+          echo "Definições de WORKLETS_STABLE_API_TARGET:"
+          grep -R -n -m 5 'WORKLETS_STABLE_API_TARGET' node_modules/react-native-worklets/android node_modules/react-native-worklets/Common node_modules/expo-modules-core/android --include='*.cmake' --include='CMakeLists.txt' --include='*.h' --include='*.cpp' | head -70 || true
+          echo "Configuração do CMake do Expo Modules Core:"
+          find node_modules/expo-modules-core/android -name CMakeLists.txt -print | head -20
+          echo "Versões de Expo Modules:"
+          npm ls expo-modules-core react-native-worklets --depth=1
