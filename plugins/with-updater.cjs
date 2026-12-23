@@ -45,20 +45,23 @@ module.exports = function withUpdater(config) {
     }
     return config;
   });
-  return withDangerousMod(config, ['android', async (config) => {
-    const main = path.join(config.modRequest.platformProjectRoot, 'app/src/main');
-    const dest = path.join(main, 'java/br/com/mercavilo/mobile');
-    fs.mkdirSync(dest, { recursive: true });
-    fs.copyFileSync(
-      path.join(__dirname, 'MercaviloUpdatePackage.kt'),
-      path.join(dest, 'MercaviloUpdatePackage.kt'),
-    );
-    const xml = path.join(main, 'res/xml');
-    fs.mkdirSync(xml, { recursive: true });
-    fs.writeFileSync(
-      path.join(xml, 'mercavilo_update_paths.xml'),
-      '<paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="updates" path="updates/" /></paths>',
-    );
-    return config;
-  }]);
+  return withDangerousMod(config, [
+    'android',
+    async (config) => {
+      const main = path.join(config.modRequest.platformProjectRoot, 'app/src/main');
+      const dest = path.join(main, 'java/br/com/mercavilo/mobile');
+      fs.mkdirSync(dest, { recursive: true });
+      fs.copyFileSync(
+        path.join(__dirname, 'MercaviloUpdatePackage.kt'),
+        path.join(dest, 'MercaviloUpdatePackage.kt'),
+      );
+      const xml = path.join(main, 'res/xml');
+      fs.mkdirSync(xml, { recursive: true });
+      fs.writeFileSync(
+        path.join(xml, 'mercavilo_update_paths.xml'),
+        '<paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="updates" path="updates/" /></paths>',
+      );
+      return config;
+    },
+  ]);
 };
