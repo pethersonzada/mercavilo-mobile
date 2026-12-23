@@ -202,14 +202,30 @@ jobs:
       - name: Compilar APK para celular físico
         working-directory: android
         run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon --max-workers=2
-      - name: Conferir versão, bundle e preparar SHA-256
+      - name: Assinar APK com certificado das versões anteriores e gerar SHA-256
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+        shell: bash
         run: |
           set -euo pipefail
+          : "${KEYSTORE_B64:?}" "${KS_PASS:?}" "${KEY_PASS:?}" "${KEY_ALIAS:?}" "${CERT_SHA256:?}"
           apk=android/app/build/outputs/apk/release/app-release.apk
-          unzip -l "$apk" | grep -q 'assets/index.android.bundle'
+          unzip -l "$apk" | grep 'assets/index.android.bundle'
           aapt dump badging "$apk" | grep -E "package: name='br.com.mercavilo.mobile' versionCode='7' versionName='0.1.6'"
-          cp "$apk" mercavilo.apk
+          umask 077
+          ks=$(mktemp)
+          trap 'rm -f "$ks"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ks"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$signer" sign --ks "$ks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out mercavilo.apk "$apk"
+          actual=$("$signer" verify --verbose --print-certs mercavilo.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test "${actual,,}" = "${CERT_SHA256,,}"
           sha256sum mercavilo.apk > mercavilo.apk.sha256
+          sha256sum -c mercavilo.apk.sha256
       - name: Publicar versão detectável em Ajustes > Atualizações
         run: |
           set -euo pipefail
