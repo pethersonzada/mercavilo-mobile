@@ -1,0 +1,111 @@
+import { getLocalDatabase } from '../../database/client';
+import { addShoppingItem, selectShoppingProduct, getShoppingItems } from './storage';
+
+jest.mock('../../database/client', () => ({ getLocalDatabase: jest.fn() }));
+
+const execAsync = jest.fn();
+const getAllAsync = jest.fn();
+const getFirstAsync = jest.fn();
+const runAsync = jest.fn();
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  (getLocalDatabase as jest.Mock).mockResolvedValue({
+    execAsync,
+    getAllAsync,
+    getFirstAsync,
+    runAsync,
+  });
+  getAllAsync.mockResolvedValue([{ name: 'id' }, { name: 'selected_product_name' }]);
+  getFirstAsync.mockResolvedValue(null);
+  runAsync.mockResolvedValue({ changes: 1 });
+});
+
+test('reuses an existing list item when a catalog product is selected', async () => {
+  getFirstAsync.mockResolvedValue({ id: 12, checked: 0 });
+  await addShoppingItem('Arroz', 'product-1', 'Arroz branco 1 kg');
+  expect(runAsync).toHaveBeenCalledWith(
+    expect.stringContaining('UPDATE shopping_items SET checked = 0, product_id = ?'),
+    'product-1',
+    'Arroz branco 1 kg',
+    12,
+  );
+  expect(runAsync).not.toHaveBeenCalledWith(
+    expect.stringContaining('INSERT INTO'),
+    expect.anything(),
+    expect.anything(),
+    expect.anything(),
+  );
+});
+
+test('preserves existing selection when a generic item is added again', async () => {
+  getFirstAsync.mockResolvedValue({ id: 12, checked: 0 });
+  await addShoppingItem('Arroz');
+  expect(runAsync).not.toHaveBeenCalled();
+});
+
+test('stores the selected variant without creating a new list item', async () => {
+  await selectShoppingProduct(12, 'product-1', 'Arroz integral 1 kg');
+  expect(runAsync).toHaveBeenCalledWith(
+    expect.stringContaining('UPDATE shopping_items SET product_id = ?, selected_product_name = ?'),
+    'product-1',
+    'Arroz integral 1 kg',
+    12,
+  );
+});
+
+test('reports when the original item no longer exists', async () => {
+  runAsync.mockResolvedValue({ changes: 0 });
+  await expect(selectShoppingProduct(12, 'product-1', 'Arroz branco')).rejects.toThrow(
+    'Item não encontrado',
+  );
+});
+
+test('migrates old lists to include the selected product name', async () => {
+  getAllAsync.mockResolvedValueOnce([{ name: 'id' }, { name: 'product_id' }]);
+  await getShoppingItems();
+  expect(execAsync).toHaveBeenCalledWith(
+    'ALTER TABLE shopping_items ADD COLUMN selected_product_name TEXT',
+  );
+});
+
+test('rejects invalid catalog selections before writing to SQLite', async () => {
+  await expect(selectShoppingProduct(0, 'product-1', 'Arroz')).rejects.toThrow(
+    'Seleção de produto inválida',
+  );
+  await expect(selectShoppingProduct(12, ' ', 'Arroz')).rejects.toThrow(
+    'Seleção de produto inválida',
+  );
+  await expect(selectShoppingProduct(12, 'product-1', ' ')).rejects.toThrow(
+    'Seleção de produto inválida',
+  );
+  expect(runAsync).not.toHaveBeenCalled();
+});
+
+test('preserves the selected variant when reusing a purchased item', async () => {
+  getFirstAsync.mockResolvedValue({ id: 12, checked: 1 });
+  await addShoppingItem('Arroz', 'product-1', 'Arroz branco 1 kg · Marca Teste');
+  expect(runAsync).toHaveBeenCalledWith(
+    expect.stringContaining('UPDATE shopping_items SET checked = 0, product_id = ?'),
+    'product-1',
+    'Arroz branco 1 kg · Marca Teste',
+    12,
+  );
+});
+
+test('rejects a catalog identifier without a selected product label', async () => {
+  await expect(addShoppingItem('Arroz', 'product-1')).rejects.toThrow(
+    'Nome do produto selecionado inválido',
+  );
+  expect(runAsync).not.toHaveBeenCalled();
+});
+
+test('trims the catalog identifier and label before inserting', async () => {
+  await addShoppingItem('Arroz', ' product-1 ', ' Arroz branco 1 kg ');
+  expect(runAsync).toHaveBeenCalledWith(
+    expect.stringContaining('INSERT INTO shopping_items'),
+    'Arroz',
+    'product-1',
+    'Arroz branco 1 kg',
+  );
+});

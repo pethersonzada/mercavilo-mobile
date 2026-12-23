@@ -1,0 +1,45 @@
+name: Corrigir dependências Expo SDK 58
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Atualizar dependências Expo e lockfile pelo npm
+        run: |
+          npm install --save 'expo@~58.1.5' 'expo-linking@~58.0.18' 'expo-router@~58.1.2' 'expo-sqlite@~58.0.20'
+          npm install --save-dev 'jest-expo@~58.0.18'
+      - name: Conferir instalação reproduzível e compatibilidade
+        env:
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          npm ci
+          npm run expo:check
+          npm run typecheck
+          npm run lint
+          npm test -- --watch=false
+      - name: Registrar alterações verificadas
+        run: |
+          if git diff --quiet -- package.json package-lock.json; then
+            echo 'Dependências já compatíveis.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package.json package-lock.json
+          git commit -m 'fix(deps): align Expo SDK 58 packages and lockfile (#18)'
+          git push origin HEAD:feat/usable-catalog-offline-list

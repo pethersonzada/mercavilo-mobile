@@ -41,6 +41,24 @@ def wait_for(expected: str, limit: int = 90) -> list[dict[str, str]]:
     print("Textos presentes:", [n.get("text", "") for n in last if n.get("text")])
     raise AssertionError(f"Não apareceu na interface Android: {expected}")
 
+def scroll_to(expected: str, attempts: int = 8) -> None:
+    """Encontra texto no conteúdo rolável, inclusive após expandir um painel."""
+    for _ in range(attempts):
+        current = nodes()
+        if any(matches(node, expected) for node in current):
+            return
+        scrollable = next((node for node in current if node.get("scrollable") == "true"), None)
+        if scrollable is None:
+            raise AssertionError(f"Área rolável não encontrada ao procurar: {expected}")
+        bound = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", scrollable["bounds"])
+        if bound is None:
+            raise AssertionError("Limites inválidos da área rolável")
+        x1, y1, x2, y2 = (int(value) for value in bound.groups())
+        x = (x1 + x2) // 2
+        adb("shell", "input", "swipe", str(x), str(y2 - (y2-y1)//5), str(x), str(y1 + (y2-y1)//5), "400")
+        time.sleep(1)
+    raise AssertionError(f"Não encontrado após rolagem: {expected}")
+
 def screenshot(label: str) -> None:
     file = ARTIFACTS / f"{label}.png"
     with file.open("wb") as target:
@@ -79,20 +97,42 @@ def main() -> None:
     adb("install", "-r", "apk/app-release.apk", timeout=150)
     adb("shell", "am", "force-stop", PACKAGE)
     adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
-    wait_for("Mercavilo", limit=120)
-    wait_for("Banco no aparelho: Disponível", limit=100)
-    wait_for("Backend local: Disponível", limit=60)
+    # Emuladores lentos podem mostrar um ANR do Pixel Launcher sobre o app.
+    # Fechar somente esse diálogo do sistema e relançar o aplicativo.
+    for attempt in range(3):
+        current = nodes()
+        if any(matches(node, "Pixel Launcher isn't responding") for node in current):
+            print("ANR do Pixel Launcher detectado; fechando diálogo do sistema", flush=True)
+            selected = next((n for n in current if n.get("text") == "Close app"), None)
+            if selected:
+                bounds = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", selected["bounds"])
+                if bounds:
+                    x1, y1, x2, y2 = map(int, bounds.groups())
+                    adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+            adb("shell", "am", "force-stop", PACKAGE)
+            adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+        else:
+            break
+        time.sleep(4)
+    wait_for("Olá, vamos às compras?", limit=120)
     screenshot("inicio")
     for label, test_id, expected, picture in (
-        ("Listas", "tab-listas", "Listas em preparação", "listas"),
-        ("Catálogo", "tab-catalogo", "Catálogo em preparação", "catalogo"),
+        ("Listas", "tab-listas", "Minha lista", "listas"),
+        ("Catálogo", "tab-catalogo", "Encontre marcas e embalagens.", "catalogo"),
         ("Histórico", "tab-historico", "Histórico em preparação", "historico"),
-        ("Ajustes", "tab-configuracoes", "Configurações", "configuracoes"),
-        ("Início", "tab-inicio", "Mercavilo", "inicio-retorno"),
+        ("Ajustes", "tab-configuracoes", "Aparência", "configuracoes"),
+        ("Início", "tab-inicio", "Olá, vamos às compras?", "inicio-retorno"),
     ):
         tap_tab(label, test_id)
         wait_for(expected, limit=25)
         screenshot(picture)
+    tap_tab("Ajustes", "tab-configuracoes")
+    scroll_to("Diagnóstico e conectividade")
+    tap_button("Diagnóstico e conectividade")
+    scroll_to("Banco no aparelho:")
+    wait_for("Banco no aparelho: Disponível", limit=100)
+    scroll_to("Backend local:")
+    wait_for("Backend local: Disponível", limit=60)
     # Desliga o NestJS para comprovar a navegação sem API real.
     pid = int(Path("backend.pid").read_text().strip())
     os.kill(pid, signal.SIGTERM)
@@ -105,16 +145,15 @@ def main() -> None:
     else:
         raise AssertionError("NestJS ainda responde após desligamento")
 
-    tap_tab("Ajustes", "tab-configuracoes")
-    wait_for("Configurações", limit=30)
+    scroll_to("Verificar novamente")
     tap_button("Verificar novamente")
     wait_for("Backend local: Indisponível", limit=45)
     wait_for("Banco no aparelho: Disponível", limit=30)
     screenshot("api-desligada")
     for label, test_id, expected in (
-        ("Listas", "tab-listas", "Listas em preparação"),
-        ("Catálogo", "tab-catalogo", "Catálogo em preparação"),
-        ("Início", "tab-inicio", "Mercavilo"),
+        ("Listas", "tab-listas", "Minha lista"),
+        ("Catálogo", "tab-catalogo", "Encontre marcas e embalagens."),
+        ("Início", "tab-inicio", "Olá, vamos às compras?"),
     ):
         tap_tab(label, test_id)
         wait_for(expected, limit=30)

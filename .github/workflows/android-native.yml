@@ -1,16 +1,15 @@
 name: Android nativo (APK)
 
 on:
-  pull_request:
   push:
-    branches: [main]
+    branches: [main, feat/usable-catalog-offline-list]
 
 concurrency:
   group: android-nativo-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   compilar-apk:
@@ -39,7 +38,15 @@ jobs:
         run: npx expo prebuild --platform android --no-install --non-interactive
       - name: Compilar APK com JavaScript incorporado
         working-directory: android
-        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon --max-workers=2
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon --max-workers=2 && exit 0
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Gradle falhou; tentando novamente ($attempt/3)..."
+            rm -rf "$HOME/.gradle/caches/modules-2/files-2.1/org.gradle.toolchains.foojay-resolver-convention"
+            sleep 30
+          done
       - name: Conferir JavaScript incorporado ao APK
         shell: bash
         run: |
@@ -77,11 +84,26 @@ jobs:
       POSTGRES_DB: mercavilo
       POSTGRES_PORT: 5432
       DATABASE_URL: postgresql://mercavilo:senha_teste_emulador@127.0.0.1:5432/mercavilo?schema=public
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mercavilo
+          POSTGRES_PASSWORD: senha_teste_emulador
+          POSTGRES_DB: mercavilo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mercavilo -d mercavilo"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
           repository: pethersonzada/mercavilo-backend
+          ref: feat/catalog-search-relevance
           path: backend
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -102,6 +124,7 @@ jobs:
           npm ci
           npm ci --prefix backend
           npm run prisma:generate --prefix backend
+          cd backend && npx prisma db push && cd ..
           npm run build --prefix backend
       - name: Iniciar NestJS real
         shell: bash
@@ -146,3 +169,69 @@ jobs:
             backend.log
           if-no-files-found: warn
           retention-days: 7
+
+  publicar-atualizador:
+    if: ${{ needs.testar-emulador.result == 'success' }}
+    needs: testar-emulador
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_API_URL: https://mercavilo-api.onrender.com
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Confirmar versão Android
+        run: |
+          node -e "const c=require('./app.json').expo;if(c.version!=='0.1.6'||c.android.versionCode!==7)process.exit(1)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: npm ci
+      - run: npm run expo:check
+      - run: npx expo prebuild --platform android --no-install --non-interactive
+      - name: Compilar APK para celular físico
+        working-directory: android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon --max-workers=2
+      - name: Verificar assinatura contra v0.1.5 e gerar SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          mkdir -p previous
+          gh release download v0.1.5 --repo "${{ github.repository }}" --pattern mercavilo.apk --dir previous
+          test -s previous/mercavilo.apk
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$tools/aapt" dump badging "$apk" | grep "versionCode='7' versionName='0.1.6'"
+          cp "$apk" mercavilo.apk
+          signer="$tools/apksigner"
+          old=$("$signer" verify --print-certs previous/mercavilo.apk | grep -i 'certificate SHA-256 digest:' | head -1)
+          new=$("$signer" verify --print-certs mercavilo.apk | grep -i 'certificate SHA-256 digest:' | head -1)
+          test -n "$old" && test "$old" = "$new"
+          unzip -Z1 mercavilo.apk | grep -q '^assets/index.android.bundle$'
+          sha256sum mercavilo.apk > mercavilo.apk.sha256
+          sha256sum -c mercavilo.apk.sha256
+      - name: Publicar versão detectável em Ajustes > Atualizações
+        env:
+          GH_TOKEN: ${{ secrets.MERCAVILO_RELEASE_TOKEN }}
+        run: |
+          : "${GH_TOKEN:?Configure MERCAVILO_RELEASE_TOKEN no repositório}"
+          set -euo pipefail
+          if gh release view v0.1.6 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "Release v0.1.6 já existe; não sobrescrever artefatos."
+            exit 1
+          fi
+          gh release create v0.1.6 mercavilo.apk mercavilo.apk.sha256 \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "Mercavilo 0.1.6" \
+            --notes "Atualização detectável em Ajustes > Atualizações. APK Android versão 0.1.6 (versionCode 7), com SHA-256 para verificação nativa. CI de emulador aprovada: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}. Backend configurado para https://mercavilo-api.onrender.com; disponibilidade externa depende desse serviço."

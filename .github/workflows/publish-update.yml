@@ -1,0 +1,84 @@
+name: Publicar atualização 0.1.5
+
+on:
+  push:
+    branches: [feat/usable-catalog-offline-list]
+    paths: ['.github/workflows/publish-update.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_API_URL: https://mercavilo-api.onrender.com
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - name: Verificar versão publicada e assinatura anterior
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v0.1.5 >/dev/null 2>&1; then
+            echo 'Versão 0.1.5 já publicada; não sobrescrever.'
+            exit 1
+          fi
+          mkdir -p previous
+          gh release download v0.1.4 --pattern 'mercavilo.apk' --dir previous
+          test -s previous/mercavilo.apk
+          echo 'APK anterior localizado; a assinatura será comparada antes de publicar.'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -- --runInBand
+      - name: Definir versão 0.1.5
+        shell: bash
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const path = 'app.json';
+          const config = JSON.parse(fs.readFileSync(path, 'utf8'));
+          config.expo.version = '0.1.5';
+          config.expo.android.versionCode = 6;
+          fs.writeFileSync(path, JSON.stringify(config, null, 2) + '\n');
+          NODE
+      - name: Gerar projeto Android
+        run: npx expo prebuild --platform android --no-install --non-interactive
+      - name: Compilar atualização
+        working-directory: android
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon --max-workers=2 && exit 0
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep 20
+          done
+      - name: Conferir versão, assinatura e integridade
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cp android/app/build/outputs/apk/release/app-release.apk release/mercavilo.apk
+          TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$TOOLS/aapt" dump badging release/mercavilo.apk | grep "versionCode='6' versionName='0.1.5'"
+          OLD=$("$TOOLS/apksigner" verify --print-certs previous/mercavilo.apk | grep -i 'certificate SHA-256 digest:' | head -1)
+          NEW=$("$TOOLS/apksigner" verify --print-certs release/mercavilo.apk | grep -i 'certificate SHA-256 digest:' | head -1)
+          test -n "$OLD" && test "$OLD" = "$NEW"
+          unzip -Z1 release/mercavilo.apk | grep -q '^assets/index.android.bundle$'
+          (cd release && sha256sum mercavilo.apk > mercavilo.apk.sha256 && sha256sum -c mercavilo.apk.sha256)
+      - name: Publicar versão para atualização pelo aplicativo
+        shell: bash
+        run: |
+          gh release create v0.1.5 release/mercavilo.apk release/mercavilo.apk.sha256 --target "$GITHUB_SHA" --title 'Mercavilo 0.1.5' --notes 'Atualização do Mercavilo: sugestões locais de produtos já comprados, prevenção de duplicados e adição offline diretamente pela busca. Instalação sobre a versão anterior condicionada à mesma assinatura Android.'

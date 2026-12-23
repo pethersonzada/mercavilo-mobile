@@ -1,3 +1,4 @@
+import { useTheme } from '../theme/ThemeProvider';
 import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { colors, radii, spacing } from '../theme/tokens';
@@ -5,10 +6,14 @@ import { colors, radii, spacing } from '../theme/tokens';
 type Props = { title: string; description: string };
 
 export function EmptyState({ title, description }: Props) {
+  const { colors } = useTheme();
   return (
-    <View style={styles.card} testID="empty-state">
-      <View style={styles.tag}>
-        <AppText variant="caption" style={styles.tagText}>
+    <View
+      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      testID="empty-state"
+    >
+      <View style={[styles.tag, { backgroundColor: colors.primarySoft }]}>
+        <AppText variant="caption" style={{ ...styles.tagText, color: colors.primary }}>
           EM PREPARAÇÃO
         </AppText>
       </View>

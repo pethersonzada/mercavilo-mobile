@@ -1,0 +1,34 @@
+name: Formatar arquivos do tema
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/usable-catalog-offline-list]
+permissions:
+  contents: write
+jobs:
+  formatar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/usable-catalog-offline-list
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Formatar código com Prettier
+        run: |
+          npx prettier --write app.json .github/workflows/publish-updater-release.yml app src/components src/theme src/features/lists/storage.test.ts src/features/catalog
+          npm run format:check
+      - name: Publicar correções de formatação
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app.json .github/workflows/publish-updater-release.yml app src/components src/theme src/features/lists/storage.test.ts src/features/catalog
+          if ! git diff --cached --quiet; then
+            git commit -m 'style: format dark mode components with Prettier'
+            git fetch origin feat/usable-catalog-offline-list
+            git rebase origin/feat/usable-catalog-offline-list
+            git push origin HEAD:feat/usable-catalog-offline-list
+          fi

@@ -1,0 +1,8 @@
+name: Publicação legada desativada
+on:
+  workflow_dispatch:
+jobs:
+  aviso:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Publicação movida para android-native.yml, com assinatura do certificado original."

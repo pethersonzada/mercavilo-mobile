@@ -1,3 +1,4 @@
+import { useTheme } from '../theme/ThemeProvider';
 import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { colors, radii, spacing } from '../theme/tokens';
@@ -31,8 +32,13 @@ function StatusRow({ label, status }: { label: string; status: ConnectionStatus 
 }
 
 export function InfrastructureStatus({ backend, sqlite }: Props) {
+  const { colors } = useTheme();
   return (
-    <View style={styles.panel} accessibilityLiveRegion="polite" testID="infrastructure-status">
+    <View
+      style={[styles.panel, { backgroundColor: colors.primarySoft }]}
+      accessibilityLiveRegion="polite"
+      testID="infrastructure-status"
+    >
       <AppText variant="subtitle">Estado do ambiente</AppText>
       <StatusRow label="Banco no aparelho" status={sqlite} />
       <StatusRow label="Backend local" status={backend} />

@@ -1,0 +1,32 @@
+name: Publicar APK de teste validado
+on:
+  push:
+    branches: [feat/usable-catalog-offline-list]
+    paths: [.github/workflows/publish-tested-apk.yml]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar APK aprovado no emulador
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 51204302658 --repo "${{ github.repository }}" --name mercavilo-android-teste --dir apk
+          test -s apk/app-release.apk
+          mv apk/app-release.apk mercavilo-v0.1.6-teste.apk
+      - name: Publicar GitHub Release de teste
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v0.1.6-teste mercavilo-v0.1.6-teste.apk \
+            --repo "${{ github.repository }}" \
+            --target 72e9d3119582d8214073205a1ae055f5726658ca \
+            --title "Mercavilo v0.1.6 (teste Android)" \
+            --prerelease \
+            --notes "APK de teste validado no emulador: https://github.com/${{ github.repository }}/actions/runs/51204302658. SQLite local, navegação offline, cinco abas e comunicação HTTP com NestJS em ambiente de teste aprovados. Atenção: esta compilação aponta para http://10.0.2.2:3000, endereço de backend do emulador Android. Em celular físico, o catálogo online depende de configuração de backend acessível; listas locais/offline podem ser testadas. Não é uma versão de produção nem publicação na Play Store."
