@@ -171,7 +171,7 @@ jobs:
           retention-days: 7
 
   publicar-atualizador:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ needs.testar-emulador.result == 'success' }}
     needs: testar-emulador
     runs-on: ubuntu-latest
     timeout-minutes: 65
