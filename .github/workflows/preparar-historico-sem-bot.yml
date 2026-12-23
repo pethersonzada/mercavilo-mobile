@@ -1,0 +1,63 @@
+name: Preparar histórico sem autoria do bot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar ferramenta de reescrita
+        run: python -m pip install git-filter-repo
+      - name: Clonar histórico integral
+        env:
+          TOKEN: ${{ secrets.MERCAVILO_HISTORY_TOKEN }}
+        run: |
+          test -n "$TOKEN" || { echo "Token ausente"; exit 1; }
+          login=$(GH_TOKEN="$TOKEN" gh api user --jq .login)
+          test "$login" = "pethersonzada" || exit 1
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" clone --mirror "https://github.com/$GITHUB_REPOSITORY.git" original.git
+          git clone --mirror original.git corrigido.git
+      - name: Registrar árvores e referências originais
+        run: |
+          git -C original.git for-each-ref --format='%(refname) %(objectname)' refs/heads refs/tags > referencias-originais.txt
+          while read -r ref sha; do
+            git -C original.git rev-parse "$ref^{tree}" | xargs printf '%s ' >> arvores-originais.txt
+            printf '%s\n' "$ref" >> arvores-originais.txt
+          done < referencias-originais.txt
+      - name: Reatribuir commits do bot sem descartar conteúdo
+        run: |
+          cat > /tmp/corrigir-autoria.py <<'PY'
+          bot = b'41898282+github-actions[bot]@users.noreply.github.com'
+          nome = b'Miguel Petherson'
+          email = b'147556184+pethersonzada@users.noreply.github.com'
+          def corrigir(commit):
+              if commit.author_email == bot:
+                  commit.author_name = nome
+                  commit.author_email = email
+              if commit.committer_email == bot:
+                  commit.committer_name = nome
+                  commit.committer_email = email
+          PY
+          git -C corrigido.git filter-repo --force --commit-callback "$(cat /tmp/corrigir-autoria.py)"
+      - name: Verificar integridade e ausência do bot
+        run: |
+          git -C corrigido.git log --all --format='%an <%ae> %cn <%ce>' | grep -Ei 'github-actions\[bot\]|mercavilo-actions' && exit 1 || true
+          while read -r arvore ref; do
+            atual=$(git -C corrigido.git rev-parse "$ref^{tree}")
+            test "$atual" = "$arvore" || { echo "Conteúdo divergente: $ref"; exit 1; }
+          done < arvores-originais.txt
+          diff -u <(git -C original.git for-each-ref --format='%(refname)' refs/heads refs/tags) <(git -C corrigido.git for-each-ref --format='%(refname)' refs/heads refs/tags)
+          git -C corrigido.git bundle create ../historico-sem-bot.bundle --all
+      - name: Guardar candidato verificado sem alterar remoto
+        uses: actions/upload-artifact@v4
+        with:
+          name: historico-sem-bot-validado
+          path: |
+            historico-sem-bot.bundle
+            referencias-originais.txt
+            arvores-originais.txt
+          retention-days: 30
