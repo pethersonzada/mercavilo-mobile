@@ -34,3 +34,14 @@ test('matches accents and preserves unfiltered browsing', () => {
   ).toBe(true);
   expect(matchesVariant(product('Produto'), null, ['Outros'])).toBe(true);
 });
+
+test.each([
+  ['Refrigerante Coca-Cola 2L', 'Cola'],
+  ['Refrigerante Pepsi 2L', 'Cola'],
+  ['Leite zero lactose 1L', 'Sem lactose'],
+  ['Açaí sem açúcar 500ml', 'Zero açúcar'],
+  ['Café em grãos 500g', 'Em grãos'],
+  ['Refrigerante Sprite 2L', 'Limão'],
+])('accepts server-side variant aliases in the client for %s', (name, variant) => {
+  expect(matchesVariant(product(name), variant, [variant, 'Outros'])).toBe(true);
+});
