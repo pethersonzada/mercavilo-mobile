@@ -80,9 +80,16 @@ def main() -> None:
     adb("shell", "am", "force-stop", PACKAGE)
     adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
     wait_for("Mercavilo", limit=120)
+    screenshot("inicio")
+    # O painel de infraestrutura pode ficar fora da área visível na tela inicial.
+    # Em Configurações ele aparece no topo, sem depender de rolagem.
+    tap_tab("Ajustes", "tab-configuracoes")
+    wait_for("Configurações", limit=30)
     wait_for("Banco no aparelho: Disponível", limit=100)
     wait_for("Backend local: Disponível", limit=60)
-    screenshot("inicio")
+    screenshot("infraestrutura")
+    tap_tab("Início", "tab-inicio")
+    wait_for("Mercavilo", limit=30)
     for label, test_id, expected, picture in (
         ("Listas", "tab-listas", "Listas em preparação", "listas"),
         ("Catálogo", "tab-catalogo", "Catálogo em preparação", "catalogo"),
