@@ -77,6 +77,20 @@ jobs:
     needs: compilar-apk
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mercavilo
+          POSTGRES_PASSWORD: senha_teste_emulador
+          POSTGRES_DB: mercavilo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mercavilo -d mercavilo"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
@@ -115,6 +129,7 @@ jobs:
           npm ci
           npm ci --prefix backend
           npm run prisma:generate --prefix backend
+          (cd backend && npx prisma migrate deploy)
           npm run build --prefix backend
       - name: Iniciar NestJS real
         shell: bash
