@@ -2,6 +2,9 @@ name: Preparar histórico sem autoria do bot
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/preparar-historico-sem-bot.yml
 
 permissions:
   contents: read
