@@ -6,8 +6,8 @@ on:
     branches: [main]
 
 concurrency:
-  group: android-nativo-${{ github.ref }}
-  cancel-in-progress: true
+  group: android-nativo-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
 
           # Compatibilidade com a API estável exigida pelo react-native-worklets 0.15.
           if(TARGET expo-modules-worklets)
-            target_compile_definitions(expo-modules-worklets PRIVATE "WORKLETS_STABLE_API_TARGET=\\\"0.14.0\\\"")
+            target_compile_definitions(expo-modules-worklets PRIVATE "WORKLETS_STABLE_API_TARGET=\"0.14.0\"")
           endif()
           CMAKE
       - name: Compilar APK com JavaScript incorporado
