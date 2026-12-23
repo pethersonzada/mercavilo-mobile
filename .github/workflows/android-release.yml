@@ -79,7 +79,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.MERCAVILO_RELEASE_TOKEN }}
         run: |
+          set -euo pipefail
           : "${GH_TOKEN:?Configure MERCAVILO_RELEASE_TOKEN para publicar releases como pethersonzada}"
+          publisher=$(gh api user --jq .login)
+          if [ "$publisher" != "pethersonzada" ]; then
+            echo "::error::O token de publicação deve autenticar como pethersonzada."
+            exit 1
+          fi
           cd release
           sha256sum -c mercavilo.apk.sha256
           gh release create "$GITHUB_REF_NAME" mercavilo.apk mercavilo.apk.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
