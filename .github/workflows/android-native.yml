@@ -37,6 +37,10 @@ jobs:
         run: npm run expo:check
       - name: Gerar projeto Android nativo
         run: npx expo prebuild --platform android --no-install --non-interactive
+      - name: Conferir permissão de HTTP local no manifesto Android
+        shell: bash
+        run: |
+          grep -q 'android:usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml
       - name: Configurar versão da API estável do Worklets no CMake
         shell: bash
         run: |
