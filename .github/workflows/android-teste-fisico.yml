@@ -50,6 +50,25 @@ jobs:
             throw new Error('URL inacessível em celular físico');
           }
           NODE
+      - name: Confirmar API HTTPS antes da compilação
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const raw = process.env.EXPO_PUBLIC_API_URL;
+          const health = new URL(raw.replace(/\/+$/, '') + '/health');
+          const timeout = setTimeout(() => controller.abort(), 10000);
+          const controller = new AbortController();
+          fetch(health, { signal: controller.signal, redirect: 'error' })
+            .then(async response => {
+              if (!response.ok) throw new Error('API respondeu HTTP ' + response.status);
+              const body = await response.json();
+              if (body.status !== 'ok') throw new Error('Resposta inesperada de /health');
+              console.log('Endpoint HTTPS de teste respondeu /health com status ok');
+            })
+            .catch(error => { console.error(error.message); process.exitCode = 1; })
+            .finally(() => clearTimeout(timeout));
+          NODE
       - name: Instalar dependências e verificar Expo
         run: |
           npm ci
