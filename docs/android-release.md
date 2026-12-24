@@ -8,7 +8,6 @@ O workflow exige uma API HTTPS configurada. A verificação e instalação de at
 
 A URL padrão de distribuição é `https://mercavilo-api.onrender.com`. A variável `RELEASE_API_URL` pode sobrescrevê-la. O ambiente local continua configurável separadamente.
 
-
 ## APK temporário para teste em celular físico
 
 O workflow [APK de teste para celular físico](https://github.com/pethersonzada/mercavilo-mobile/actions/workflows/android-teste-fisico.yml) é **manual** e independente da publicação oficial. Ele não cria tags, releases ou commits. A issue de acompanhamento é [#26](https://github.com/pethersonzada/mercavilo-mobile/issues/26).
