@@ -1,0 +1,91 @@
+name: APK de teste para celular físico
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: URL HTTPS pública ou de túnel de desenvolvimento acessível pelo celular
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-teste-fisico-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_API_URL: ${{ inputs.api_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - name: Validar URL de teste
+        shell: bash
+        run: |
+          node <<'NODE'
+          const raw = process.env.EXPO_PUBLIC_API_URL;
+          let url;
+          try { url = new URL(raw); } catch { throw new Error('URL de API inválida'); }
+          if (url.protocol !== 'https:' || !url.hostname || url.username || url.password || url.search || url.hash) {
+            throw new Error('Informe URL HTTPS sem credenciais, query ou fragmento');
+          }
+          if (['localhost', '127.0.0.1', '10.0.2.2', '0.0.0.0'].includes(url.hostname)) {
+            throw new Error('URL inacessível em celular físico');
+          }
+          NODE
+      - name: Instalar dependências e verificar Expo
+        run: |
+          npm ci
+          npm run expo:check
+      - name: Gerar projeto Android
+        run: npx expo prebuild --platform android --no-install --non-interactive
+      - name: Configurar Worklets no CMake
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake_file=node_modules/expo-modules-core/android/CMakeLists.txt
+          grep -q 'expo-modules-worklets' "$cmake_file"
+          cat >> "$cmake_file" <<'CMAKE'
+
+          # Compatibilidade com a API estável exigida pelo react-native-worklets 0.15.
+          if(TARGET expo-modules-worklets)
+            target_compile_definitions(expo-modules-worklets PRIVATE "WORKLETS_STABLE_API_TARGET=\"0.14.0\"")
+          endif()
+          CMAKE
+      - name: Compilar APK para teste físico
+        working-directory: android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon --max-workers=2
+      - name: Conferir bundle e arquiteturas
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          unzip -Z1 "$apk" > /tmp/mercavilo-apk-files.txt
+          grep -q '^assets/index.android.bundle$' /tmp/mercavilo-apk-files.txt
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            grep -q "^lib/$abi/.*\.so$" /tmp/mercavilo-apk-files.txt
+          done
+      - name: Publicar APK temporário de teste físico
+        uses: actions/upload-artifact@v4
+        with:
+          name: mercavilo-apk-teste-fisico
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 3
