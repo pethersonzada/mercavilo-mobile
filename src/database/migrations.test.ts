@@ -46,20 +46,15 @@ test('does not repeat a completed migration', async () => {
 });
 
 test('does not recreate an existing list_id, quantity or unit column', async () => {
-  getAllAsync.mockReset().mockResolvedValueOnce([
-    { name: 'list_id' },
-    { name: 'quantity' },
-    { name: 'unit' },
-  ]);
+  getAllAsync
+    .mockReset()
+    .mockResolvedValueOnce([{ name: 'list_id' }, { name: 'quantity' }, { name: 'unit' }]);
   await applyMigrations(db);
   expect(execAsync.mock.calls.flat().join(' ')).not.toMatch(/ALTER TABLE/);
 });
 
 test('creates the items table on a fresh installation', async () => {
-  getAllAsync.mockReset().mockResolvedValueOnce([
-    { name: 'id' },
-    { name: 'name' },
-  ]);
+  getAllAsync.mockReset().mockResolvedValueOnce([{ name: 'id' }, { name: 'name' }]);
   await applyMigrations(db);
   expect(execAsync).toHaveBeenCalledWith(
     expect.stringContaining('CREATE TABLE IF NOT EXISTS shopping_items'),
