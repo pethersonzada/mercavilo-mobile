@@ -42,3 +42,26 @@
 - Não foi confirmada a origem das marcas ausentes no banco PostgreSQL.
 - Não foi validada a licença nem a correspondência das imagens dos produtos.
 - Nenhuma publicação de produção foi realizada por esta auditoria.
+
+## Inventário de integração com a main
+
+Comparação `v0.1.6...main` no GitHub identificou 16 arquivos alterados na linha de infraestrutura. Não copiar integralmente a `main` sobre esta branch: isso removeria os recursos de produto presentes na versão 0.1.6.
+
+| Grupo | Arquivos | Estratégia |
+| --- | --- | --- |
+| CI e build | `.github/workflows/android-native.yml`, `android-release.yml`, `ci.yml`, `android-teste-fisico.yml` | Portar melhorias isoladas, revisar scripts e gatilhos para fluxos reais da versão 0.1.6. |
+| Diagnósticos | `diagnosticar-worklets.yml`, `publicar-dependencias-expo.yml`, `validar-dependencias-expo.yml` | Auditar necessidade, custos e permissões antes de copiar workflows. |
+| Dependências | `package.json`, `package-lock.json` | Comparar dependências e versões; regenerar lockfile somente com instalação reproduzível e CI verde. |
+| Atualizador | `plugins/with-updater.cjs`, `src/features/updates/releases.ts`, `test/releases.test.ts` | Revisar patch nativo e preservar fluxo de atualização da versão 0.1.6. Comparação de versões e testes já ajustados na branch de integração. |
+| Verificação Android | `scripts/android-smoke.py` | Não portar expectativas de placeholders: a versão 0.1.6 tem catálogo e listas reais. |
+| Documentação | `README.md`, `docs/android-release.md`, `docs/fluxo-desenvolvimento-release.md` | Consolidar instruções de distribuição e desenvolvimento, distinguindo funcionalidades implementadas e planejadas. |
+
+### Regressões que impedem integração
+
+- O script de smoke da `main` espera explicitamente `Listas em preparação` e `Catálogo em preparação`. Isso é incompatível com o APK 0.1.6 e deve ser corrigido antes de reutilizá-lo.
+- O `package.json` da `main` identifica a versão `0.1.0`, enquanto a tag de distribuição identifica `0.1.6`. Não reduzir a versão do aplicativo durante a integração.
+- O CI da branch de integração agora inclui `integracao/**` em pushes. Validar a execução real antes de considerar a proteção concluída.
+
+### Critério de conclusão da reconciliação
+
+O aplicativo compilado da branch de integração deve manter catálogo, listas e temas da versão 0.1.6, incorporar as correções relevantes de infraestrutura, passar por lint, formatação, TypeScript, testes e bundle Android e comprovar instalação sem perda de dados locais. A `main` só deve ser atualizada por revisão explícita de integração, sem reescrever histórico.
