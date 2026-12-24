@@ -16,13 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - name: Diagnosticar diferenças de formatação sem alterar o repositório
-        run: |
-          npm run format:check || {
-            npx prettier --write src/database/migrations.ts src/database/migrations.test.ts
-            git diff -- src/database/migrations.ts src/database/migrations.test.ts
-            exit 1
-          }
+      - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
       - run: npm run expo:check
