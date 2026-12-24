@@ -18,6 +18,8 @@ module.exports = function withUpdater(config) {
       permissions.push({ $: { 'android:name': 'android.permission.REQUEST_INSTALL_PACKAGES' } });
     }
     const app = manifest.application[0];
+    // A API local usa HTTP no emulador; o manifesto precisa autorizar cleartext.
+    app.$['android:usesCleartextTraffic'] = 'true';
     const providers = (app.provider ??= []);
     if (!providers.some((p) => p.$['android:authorities'] === 'br.com.mercavilo.mobile.updates')) {
       providers.push({
