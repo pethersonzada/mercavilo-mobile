@@ -72,7 +72,7 @@ npm run expo:check
 npx expo export --platform android --output-dir dist/export
 ```
 
-Testes SQLite com mock **não comprovam** funcionamento em Android/iOS: a verificação real acontece no dispositivo durante a inicialização do app, e precisa ser observada manualmente. Testes HTTP com mock não comprovam integração real com o NestJS; consulte o estado do backend no aplicativo após iniciá-lo.
+Os testes Jest de SQLite e HTTP usam mocks e, isoladamente, não comprovam integração nativa. O workflow `Android nativo (APK)` complementa esses testes instalando o APK em um emulador Android, verificando SQLite nativo e comunicação HTTP com um servidor NestJS real, além de testar a navegação com a API desligada. A execução [51484249787](https://github.com/pethersonzada/mercavilo-mobile/actions/runs/51484249787) foi aprovada. A validação em aparelho físico permanece pendente.
 
 ## Problemas comuns
 
@@ -98,8 +98,8 @@ cd ..
 adb install -r android/app/build/outputs/apk/release/app-release.apk
 ```
 
-O APK de teste usa a chave de depuração gerada pelo template, apenas para validação. **Não utilize esse APK nem essa assinatura para distribuir uma versão de produção**. O workflow Android compila somente a arquitetura x86_64 para o emulador, mas a compilação local acima usa as arquiteturas padrão. `EXPO_PUBLIC_API_URL` é embutida no aplicativo durante o build, portanto configure a URL adequada antes de compilar. Use `http://10.0.2.2:3000` no emulador Android e um IP da rede local para dispositivo físico. Nenhuma credencial deve ser armazenada em variáveis `EXPO_PUBLIC_*`.
+O APK de teste usa a chave de depuração gerada pelo template, apenas para validação. **Não utilize esse APK nem essa assinatura para distribuir uma versão de produção**. O workflow Android compila as arquiteturas `arm64-v8a`, `armeabi-v7a` e `x86_64`, verifica as bibliotecas correspondentes no APK e testa a instalação em emulador `x86_64`. A presença dessas arquiteturas não equivale à validação em aparelho físico. `EXPO_PUBLIC_API_URL` é embutida no aplicativo durante o build, portanto configure a URL adequada antes de compilar. Use `http://10.0.2.2:3000` no emulador Android e um IP da rede local para dispositivo físico. Nenhuma credencial deve ser armazenada em variáveis `EXPO_PUBLIC_*`.
 
-O workflow `.github/workflows/android-native.yml` verifica a presença do bundle JavaScript no APK e testa um servidor NestJS real. O teste automatizado `scripts/android-smoke.py` instala o APK, abre as cinco seções, verifica o SQLite nativo, consulta `/health`, desliga o backend e exige que a navegação continue funcionando. Os resultados e capturas de tela são publicados como artefatos temporários no GitHub Actions. Um teste somente com Jest/Metro não substitui essas evidências.
+O workflow `.github/workflows/android-native.yml` verifica a presença do bundle JavaScript e das três arquiteturas no APK e testa um servidor NestJS real. O teste automatizado `scripts/android-smoke.py` instala o APK, abre as cinco seções, verifica o SQLite nativo, consulta `/health`, desliga o backend e exige que a navegação continue funcionando. Os resultados e capturas de tela são publicados como artefatos temporários no GitHub Actions. Um teste somente com Jest/Metro não substitui essas evidências.
 
 O código nativo `android/` é gerado pelo Expo Prebuild e permanece fora do Git. O aplicativo não armazena dados sensíveis nesta etapa; quando necessário em funcionalidades autorizadas, utilize armazenamento Android seguro como Expo SecureStore.
