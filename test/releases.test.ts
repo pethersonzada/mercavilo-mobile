@@ -5,6 +5,9 @@ describe('canal de atualizações', () => {
     expect(isNewerVersion('v0.10.0', '0.9.0')).toBe(true);
     expect(isNewerVersion('v0.1.0', '0.1.0')).toBe(false);
     expect(isNewerVersion('v0.0.9', '0.1.0')).toBe(false);
+    expect(isNewerVersion('v0.1.7', '0.1.6')).toBe(true);
+    expect(isNewerVersion('v0.1.6', '0.1.7')).toBe(false);
+    expect(isNewerVersion('v1.0.0', '0.99.99')).toBe(true);
   });
 
   it('rejeita versões inválidas', () => {
