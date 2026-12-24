@@ -1,6 +1,9 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-export type LocalMigration = { version: number; execute: (db: SQLiteDatabase) => Promise<void> };
+export type LocalMigration = {
+  version: number;
+  execute: (db: SQLiteDatabase) => Promise<void>;
+};
 
 export const localMigrations: readonly LocalMigration[] = [
   {
