@@ -6,29 +6,37 @@ export const localMigrations: readonly LocalMigration[] = [
   {
     version: 1,
     execute: async (db) => {
-      // The existing shopping_items table belongs to the original 0.1.6 list.
-      // Preserve all rows and catalog selections during the migration.
+      // Preservar os itens e as seleções de catálogo da versão 0.1.6.
       await db.execAsync(
         "CREATE TABLE IF NOT EXISTS shopping_lists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, planned_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
       );
       await db.execAsync(
         "INSERT OR IGNORE INTO shopping_lists (id, name) VALUES (1, 'Minha lista')",
       );
-      const tables = await db.getAllAsync<{ name: string }>(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'shopping_items'",
+      await db.execAsync(
+        'CREATE TABLE IF NOT EXISTS shopping_items (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, product_id TEXT, checked INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)',
       );
-      if (tables.length === 0) return;
-      const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(shopping_items)');
+      const columns = await db.getAllAsync<{ name: string }>(
+        'PRAGMA table_info(shopping_items)',
+      );
       if (!columns.some((column) => column.name === 'list_id')) {
-        await db.execAsync('ALTER TABLE shopping_items ADD COLUMN list_id INTEGER NOT NULL DEFAULT 1');
+        await db.execAsync(
+          'ALTER TABLE shopping_items ADD COLUMN list_id INTEGER NOT NULL DEFAULT 1',
+        );
       }
       if (!columns.some((column) => column.name === 'quantity')) {
-        await db.execAsync('ALTER TABLE shopping_items ADD COLUMN quantity REAL NOT NULL DEFAULT 1');
+        await db.execAsync(
+          'ALTER TABLE shopping_items ADD COLUMN quantity REAL NOT NULL DEFAULT 1',
+        );
       }
       if (!columns.some((column) => column.name === 'unit')) {
-        await db.execAsync("ALTER TABLE shopping_items ADD COLUMN unit TEXT NOT NULL DEFAULT 'un'");
+        await db.execAsync(
+          "ALTER TABLE shopping_items ADD COLUMN unit TEXT NOT NULL DEFAULT 'un'",
+        );
       }
-      await db.execAsync('UPDATE shopping_items SET list_id = 1 WHERE list_id IS NULL');
+      await db.execAsync(
+        'UPDATE shopping_items SET list_id = 1 WHERE list_id IS NULL',
+      );
     },
   },
 ];
