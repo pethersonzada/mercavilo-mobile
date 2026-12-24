@@ -19,8 +19,7 @@
     },
     "android": {
       "package": "br.com.mercavilo.mobile",
-      "versionCode": 1,
-      "usesCleartextTraffic": true
+      "versionCode": 1
     }
   }
 }
