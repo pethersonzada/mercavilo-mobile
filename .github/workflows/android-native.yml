@@ -2,14 +2,14 @@ name: Android nativo (APK)
 
 on:
   push:
-    branches: [main, feat/usable-catalog-offline-list]
+    branches: [main, feat/usable-catalog-offline-list, 'integracao/**']
 
 concurrency:
   group: android-nativo-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   compilar-apk:
@@ -171,7 +171,9 @@ jobs:
           retention-days: 7
 
   publicar-atualizador:
-    if: ${{ needs.testar-emulador.result == 'success' }}
+    if: ${{ github.ref == 'refs/heads/main' && needs.testar-emulador.result == 'success' }}
+    permissions:
+      contents: write
     needs: testar-emulador
     runs-on: ubuntu-latest
     timeout-minutes: 65
