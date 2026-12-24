@@ -7,10 +7,7 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/images/mercavilo_etiqueta_tema_claro.png",
-    "plugins": [
-      "expo-router",
-      "./plugins/with-updater.cjs"
-    ],
+    "plugins": ["expo-router", "./plugins/with-updater.cjs"],
     "experiments": {
       "typedRoutes": true
     },
