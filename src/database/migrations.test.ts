@@ -16,9 +16,7 @@ const db = {
 beforeEach(() => {
   jest.clearAllMocks();
   getFirstAsync.mockResolvedValue({ user_version: 0 });
-  getAllAsync
-    .mockResolvedValueOnce([{ name: 'shopping_items' }])
-    .mockResolvedValueOnce([{ name: 'id' }, { name: 'selected_product_name' }]);
+  getAllAsync.mockResolvedValueOnce([{ name: 'id' }, { name: 'selected_product_name' }]);
 });
 
 test('adds list and quantity columns without deleting existing items', async () => {
@@ -36,7 +34,9 @@ test('adds list and quantity columns without deleting existing items', async () 
     "ALTER TABLE shopping_items ADD COLUMN unit TEXT NOT NULL DEFAULT 'un'",
   );
   expect(execAsync).toHaveBeenCalledWith('PRAGMA user_version = 1');
-  expect(execAsync.mock.calls.flat().join(' ')).not.toMatch(/DROP TABLE|DELETE FROM shopping_items/);
+  expect(execAsync.mock.calls.flat().join(' ')).not.toMatch(
+    /DROP TABLE|DELETE FROM shopping_items/,
+  );
 });
 
 test('does not repeat a completed migration', async () => {
@@ -46,23 +46,25 @@ test('does not repeat a completed migration', async () => {
 });
 
 test('does not recreate an existing list_id, quantity or unit column', async () => {
-  getAllAsync
-    .mockReset()
-    .mockResolvedValueOnce([{ name: 'shopping_items' }])
-    .mockResolvedValueOnce([
-      { name: 'list_id' },
-      { name: 'quantity' },
-      { name: 'unit' },
-    ]);
+  getAllAsync.mockReset().mockResolvedValueOnce([
+    { name: 'list_id' },
+    { name: 'quantity' },
+    { name: 'unit' },
+  ]);
   await applyMigrations(db);
   expect(execAsync.mock.calls.flat().join(' ')).not.toMatch(/ALTER TABLE/);
 });
 
-test('creates the default list even if the legacy items table does not exist', async () => {
-  getAllAsync.mockReset().mockResolvedValueOnce([]);
+test('creates the items table on a fresh installation', async () => {
+  getAllAsync.mockReset().mockResolvedValueOnce([
+    { name: 'id' },
+    { name: 'name' },
+  ]);
   await applyMigrations(db);
+  expect(execAsync).toHaveBeenCalledWith(
+    expect.stringContaining('CREATE TABLE IF NOT EXISTS shopping_items'),
+  );
   expect(execAsync).toHaveBeenCalledWith(
     "INSERT OR IGNORE INTO shopping_lists (id, name) VALUES (1, 'Minha lista')",
   );
-  expect(execAsync.mock.calls.flat().join(' ')).not.toMatch(/ALTER TABLE/);
 });
