@@ -1,8 +1,37 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-// Nenhuma migration de negócio está autorizada nesta etapa.
 export type LocalMigration = { version: number; execute: (db: SQLiteDatabase) => Promise<void> };
-export const localMigrations: readonly LocalMigration[] = [];
+
+export const localMigrations: readonly LocalMigration[] = [
+  {
+    version: 1,
+    execute: async (db) => {
+      // The existing shopping_items table belongs to the original 0.1.6 list.
+      // Preserve all rows and catalog selections during the migration.
+      await db.execAsync(
+        "CREATE TABLE IF NOT EXISTS shopping_lists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, planned_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+      );
+      await db.execAsync(
+        "INSERT OR IGNORE INTO shopping_lists (id, name) VALUES (1, 'Minha lista')",
+      );
+      const tables = await db.getAllAsync<{ name: string }>(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'shopping_items'",
+      );
+      if (tables.length === 0) return;
+      const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(shopping_items)');
+      if (!columns.some((column) => column.name === 'list_id')) {
+        await db.execAsync('ALTER TABLE shopping_items ADD COLUMN list_id INTEGER NOT NULL DEFAULT 1');
+      }
+      if (!columns.some((column) => column.name === 'quantity')) {
+        await db.execAsync('ALTER TABLE shopping_items ADD COLUMN quantity REAL NOT NULL DEFAULT 1');
+      }
+      if (!columns.some((column) => column.name === 'unit')) {
+        await db.execAsync("ALTER TABLE shopping_items ADD COLUMN unit TEXT NOT NULL DEFAULT 'un'");
+      }
+      await db.execAsync('UPDATE shopping_items SET list_id = 1 WHERE list_id IS NULL');
+    },
+  },
+];
 
 export async function applyMigrations(db: SQLiteDatabase): Promise<void> {
   const current = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
