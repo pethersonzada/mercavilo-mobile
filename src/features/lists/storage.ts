@@ -51,6 +51,6 @@ export async function selectShoppingProduct(itemId: number, productId: string, p
     throw new Error('Seleção de produto inválida');
   }
   const db = await database();
-  const result = await db.runAsync('UPDATE shopping_items SET product_id = ?, selected_product_name = ? WHERE id = ? AND list_id = ?', productId.trim(), selectedName, itemId);
+  const result = await db.runAsync('UPDATE shopping_items SET product_id = ?, selected_product_name = ? WHERE id = ? AND list_id = ?', productId.trim(), selectedName, itemId, listId);
   if (result.changes === 0) throw new Error('Item não encontrado');
 }
