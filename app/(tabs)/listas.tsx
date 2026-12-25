@@ -11,12 +11,16 @@ import {
   type ShoppingItem,
 } from '../../src/features/lists/storage';
 import { useTheme } from '../../src/theme/ThemeProvider';
+import { createShoppingList, deleteShoppingList, getShoppingLists, renameShoppingList, type ShoppingList } from '../../src/features/lists/collections';
 import { updateShoppingItemQuantity } from '../../src/features/lists/quantities';
 
 export default function ListsScreen() {
   const { colors, isDark } = useTheme();
   const router = useRouter();
   const [items, setItems] = useState<ShoppingItem[]>([]);
+  const [lists, setLists] = useState<ShoppingList[]>([]);
+  const [listId, setListId] = useState(1);
+  const [listName, setListName] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -24,18 +28,19 @@ export default function ListsScreen() {
   const [unitText, setUnitText] = useState('un');
   const reload = useCallback(async () => {
     try {
-      setItems(await getShoppingItems());
+      setLists(await getShoppingLists());
+      setItems(await getShoppingItems(listId));
       setError('');
     } catch {
       setError('Não foi possível abrir sua lista neste aparelho.');
     }
-  }, []);
+  }, [listId]);
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
 
   const add = async () => {
     if (!name.trim()) return;
     try {
-      await addShoppingItem(name);
+      await addShoppingItem(name, null, null, listId);
       setName('');
       await reload();
     } catch {
@@ -44,7 +49,7 @@ export default function ListsScreen() {
   };
   const reuse = async (item: ShoppingItem) => {
     try {
-      await addShoppingItem(item.name, item.productId, item.selectedProductName);
+      await addShoppingItem(item.name, item.productId, item.selectedProductName, listId);
       setName('');
       await reload();
     } catch {
@@ -53,7 +58,7 @@ export default function ListsScreen() {
   };
   const toggle = async (item: ShoppingItem) => {
     try {
-      await toggleShoppingItem(item.id, !item.checked);
+      await toggleShoppingItem(item.id, !item.checked, listId);
       await reload();
     } catch {
       setError('Não foi possível atualizar o item.');
@@ -66,7 +71,7 @@ export default function ListsScreen() {
         text: 'Remover',
         style: 'destructive',
         onPress: () => {
-          void deleteShoppingItem(item.id).then(reload).catch(() => {
+          void deleteShoppingItem(item.id, listId).then(reload).catch(() => {
             setError('Não foi possível remover o produto.');
           });
         },
@@ -76,12 +81,46 @@ export default function ListsScreen() {
   const saveQuantity = async (item: ShoppingItem) => {
     const quantity = Number(quantityText.replace(',', '.'));
     try {
-      await updateShoppingItemQuantity(item.id, quantity, unitText);
+      await updateShoppingItemQuantity(item.id, quantity, unitText, listId);
       setEditingId(null);
       await reload();
     } catch {
       setError('Informe uma quantidade maior que zero e uma unidade válida.');
     }
+  };
+  const createList = async () => {
+    if (!listName.trim()) return;
+    try {
+      const id = await createShoppingList(listName);
+      setListName('');
+      setListId(id);
+    } catch {
+      setError('Não foi possível criar a lista.');
+    }
+  };
+  const renameList = () => {
+    const current = lists.find((list) => list.id === listId);
+    if (!current) return;
+    Alert.prompt('Renomear lista', 'Novo nome', async (value) => {
+      if (!value?.trim()) return;
+      try {
+        await renameShoppingList(listId, value);
+        await reload();
+      } catch {
+        setError('Não foi possível renomear a lista.');
+      }
+    }, 'plain-text', current.name);
+  };
+  const removeList = () => {
+    if (listId === 1) return;
+    Alert.alert('Excluir lista?', 'Todos os itens desta lista serão removidos.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Excluir', style: 'destructive', onPress: () => {
+        void deleteShoppingList(listId).then(() => setListId(1)).catch(() => {
+          setError('Não foi possível excluir a lista.');
+        });
+      } },
+    ]);
   };
   const purchased = items.filter((item) => !!item.checked);
   const pending = items.filter((item) => !item.checked);
@@ -150,12 +189,27 @@ export default function ListsScreen() {
   return (
     <Screen>
       <View style={{ gap: 5 }}>
-        <AppText variant="title" style={{ fontSize: 28 }}>Minha lista</AppText>
+        <AppText variant="title" style={{ fontSize: 28 }}>{lists.find((list) => list.id === listId)?.name ?? 'Minha lista'}</AppText>
         <AppText muted>
           {total === 0 ? 'Adicione o primeiro produto para começar.' : pending.length + (pending.length === 1 ? ' produto para comprar' : ' produtos para comprar')}
         </AppText>
       </View>
 
+      <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {lists.map((list) => (
+            <Pressable key={list.id} accessibilityRole="button" accessibilityLabel={'Abrir lista ' + list.name} onPress={() => setListId(list.id)} style={{ padding: 10, borderRadius: 10, backgroundColor: listId === list.id ? colors.primarySoft : colors.surface }}>
+              <AppText>{list.name}</AppText>
+            </Pressable>
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <TextInput accessibilityLabel="Nome da nova lista" value={listName} onChangeText={setListName} placeholder="Nova lista..." placeholderTextColor={colors.muted} style={[styles.input, { color: colors.text }]} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Criar lista" onPress={() => void createList()}><AppText style={{ color: colors.primary }}>Criar</AppText></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Renomear lista" onPress={renameList}><AppText style={{ color: colors.primary }}>Renomear</AppText></Pressable>
+          {listId !== 1 && <Pressable accessibilityRole="button" accessibilityLabel="Excluir lista" onPress={removeList}><AppText style={{ color: colors.danger }}>Excluir</AppText></Pressable>}
+        </View>
+      </View>
       <View style={[styles.composer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <TextInput
           testID="list-item-input"
