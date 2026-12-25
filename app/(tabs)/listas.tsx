@@ -129,7 +129,7 @@ export default function ListsScreen() {
     ? purchased.filter((item) => item.name.toLocaleLowerCase('pt-BR').includes(name.trim().toLocaleLowerCase('pt-BR'))).slice(0, 4)
     : [];
 
-  const openSelection = (item: ShoppingItem) => router.push({ pathname: '/(tabs)/catalogo', params: { query: item.name, itemId: String(item.id) } });
+  const openSelection = (item: ShoppingItem) => router.push({ pathname: '/(tabs)/catalogo', params: { query: item.name, itemId: String(item.id), listId: String(listId) } });
   const renderItem = (item: ShoppingItem, index: number, count: number) => (
     <View key={item.id}>
       <View style={styles.row}>
