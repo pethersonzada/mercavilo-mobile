@@ -134,3 +134,22 @@ test('does not reuse an item from another list', async () => {
     3,
   );
 });
+
+test('updates a catalog selection only in its original list', async () => {
+  await selectShoppingProduct(12, 'product-3', 'Feijão preto 1 kg', 3);
+  expect(runAsync).toHaveBeenCalledWith(
+    expect.stringContaining('AND list_id = ?'),
+    'product-3',
+    'Feijão preto 1 kg',
+    12,
+    3,
+  );
+});
+
+test('returns quantity and unit from the selected list', async () => {
+  await getShoppingItems(3);
+  expect(getAllAsync).toHaveBeenCalledWith(
+    expect.stringContaining('checked, quantity, unit, created_at AS createdAt'),
+    3,
+  );
+});
