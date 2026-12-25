@@ -161,3 +161,9 @@ test('rejects invalid list identifiers without touching SQLite', async () => {
   await expect(invalidSelection).rejects.toThrow('Lista inválida');
   expect(getLocalDatabase).not.toHaveBeenCalled();
 });
+
+test('reports when an item is added to a missing list', async () => {
+  runAsync.mockResolvedValueOnce({ changes: 0 });
+  const insertion = addShoppingItem('Arroz', null, null, 9);
+  await expect(insertion).rejects.toThrow('Lista não encontrada');
+});
