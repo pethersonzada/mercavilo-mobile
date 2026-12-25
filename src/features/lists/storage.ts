@@ -1,5 +1,5 @@
 import { getLocalDatabase } from '../../database/client';
-export type ShoppingItem = { id: number; name: string; productId: string | null; selectedProductName: string | null; checked: number; createdAt: string };
+export type ShoppingItem = { id: number; name: string; productId: string | null; selectedProductName: string | null; checked: number; quantity?: number; unit?: string; createdAt: string };
 async function database() {
   const db = await getLocalDatabase();
   await db.execAsync('CREATE TABLE IF NOT EXISTS shopping_items (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, product_id TEXT, checked INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)');
@@ -16,7 +16,7 @@ async function database() {
 }
 export async function getShoppingItems(listId = 1): Promise<ShoppingItem[]> {
   const db = await database();
-  return db.getAllAsync<ShoppingItem>('SELECT id, name, product_id AS productId, selected_product_name AS selectedProductName, checked, created_at AS createdAt FROM shopping_items WHERE list_id = ? ORDER BY checked ASC, id DESC', listId);
+  return db.getAllAsync<ShoppingItem>('SELECT id, name, product_id AS productId, selected_product_name AS selectedProductName, checked, quantity, unit, created_at AS createdAt FROM shopping_items WHERE list_id = ? ORDER BY checked ASC, id DESC', listId);
 }
 export async function addShoppingItem(name: string, productId: string | null = null, productName: string | null = null, listId = 1): Promise<void> {
   const value = name.trim();
