@@ -21,6 +21,8 @@ export default function ListsScreen() {
   const [lists, setLists] = useState<ShoppingList[]>([]);
   const [listId, setListId] = useState(1);
   const [listName, setListName] = useState('');
+  const [renaming, setRenaming] = useState(false);
+  const [renameText, setRenameText] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -98,18 +100,15 @@ export default function ListsScreen() {
       setError('Não foi possível criar a lista.');
     }
   };
-  const renameList = () => {
-    const current = lists.find((list) => list.id === listId);
-    if (!current) return;
-    Alert.prompt('Renomear lista', 'Novo nome', async (value) => {
-      if (!value?.trim()) return;
-      try {
-        await renameShoppingList(listId, value);
-        await reload();
-      } catch {
-        setError('Não foi possível renomear a lista.');
-      }
-    }, 'plain-text', current.name);
+  const renameList = async () => {
+    if (!renameText.trim()) return;
+    try {
+      await renameShoppingList(listId, renameText);
+      setRenaming(false);
+      await reload();
+    } catch {
+      setError('Não foi possível renomear a lista.');
+    }
   };
   const removeList = () => {
     if (listId === 1) return;
@@ -206,10 +205,17 @@ export default function ListsScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <TextInput accessibilityLabel="Nome da nova lista" value={listName} onChangeText={setListName} placeholder="Nova lista..." placeholderTextColor={colors.muted} style={[styles.input, { color: colors.text }]} />
           <Pressable accessibilityRole="button" accessibilityLabel="Criar lista" onPress={() => void createList()}><AppText style={{ color: colors.primary }}>Criar</AppText></Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Renomear lista" onPress={renameList}><AppText style={{ color: colors.primary }}>Renomear</AppText></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Renomear lista" onPress={() => { setRenameText(lists.find((list) => list.id === listId)?.name ?? ''); setRenaming(true); }}><AppText style={{ color: colors.primary }}>Renomear</AppText></Pressable>
           {listId !== 1 && <Pressable accessibilityRole="button" accessibilityLabel="Excluir lista" onPress={removeList}><AppText style={{ color: colors.danger }}>Excluir</AppText></Pressable>}
         </View>
       </View>
+      {renaming && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <TextInput accessibilityLabel="Novo nome da lista" value={renameText} onChangeText={setRenameText} style={[styles.input, { color: colors.text }]} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Salvar nome da lista" onPress={() => void renameList()}><AppText style={{ color: colors.primary }}>Salvar</AppText></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Cancelar renomeação" onPress={() => setRenaming(false)}><AppText muted>Cancelar</AppText></Pressable>
+        </View>
+      )}
       <View style={[styles.composer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <TextInput
           testID="list-item-input"
