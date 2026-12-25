@@ -157,8 +157,7 @@ test('returns quantity and unit from the selected list', async () => {
 test('rejects invalid list identifiers without touching SQLite', async () => {
   await expect(getShoppingItems(0)).rejects.toThrow('Lista inválida');
   await expect(addShoppingItem('Arroz', null, null, -1)).rejects.toThrow('Lista inválida');
-  await expect(selectShoppingProduct(12, 'p1', 'Arroz', 1.5)).rejects.toThrow(
-    'Lista inválida',
-  );
+  const invalidSelection = selectShoppingProduct(12, 'p1', 'Arroz', 1.5);
+  await expect(invalidSelection).rejects.toThrow('Lista inválida');
   expect(getLocalDatabase).not.toHaveBeenCalled();
 });
