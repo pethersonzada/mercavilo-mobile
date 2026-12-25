@@ -32,9 +32,7 @@ test('rejects zero, negative and non-finite quantities', async () => {
 });
 
 test('rejects invalid item or list identifiers', async () => {
-  await expect(updateShoppingItemQuantity(0, 1, 'un')).rejects.toThrow(
-    'Item ou lista inválidos',
-  );
+  await expect(updateShoppingItemQuantity(0, 1, 'un')).rejects.toThrow('Item ou lista inválidos');
   await expect(updateShoppingItemQuantity(12, 1, 'un', -1)).rejects.toThrow(
     'Item ou lista inválidos',
   );
