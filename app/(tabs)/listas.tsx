@@ -11,6 +11,7 @@ import {
   type ShoppingItem,
 } from '../../src/features/lists/storage';
 import { useTheme } from '../../src/theme/ThemeProvider';
+import { updateShoppingItemQuantity } from '../../src/features/lists/quantities';
 
 export default function ListsScreen() {
   const { colors, isDark } = useTheme();
@@ -18,6 +19,9 @@ export default function ListsScreen() {
   const [items, setItems] = useState<ShoppingItem[]>([]);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [quantityText, setQuantityText] = useState('1');
+  const [unitText, setUnitText] = useState('un');
   const reload = useCallback(async () => {
     try {
       setItems(await getShoppingItems());
@@ -69,6 +73,16 @@ export default function ListsScreen() {
       },
     ]);
   };
+  const saveQuantity = async (item: ShoppingItem) => {
+    const quantity = Number(quantityText.replace(',', '.'));
+    try {
+      await updateShoppingItemQuantity(item.id, quantity, unitText);
+      setEditingId(null);
+      await reload();
+    } catch {
+      setError('Informe uma quantidade maior que zero e uma unidade válida.');
+    }
+  };
   const purchased = items.filter((item) => !!item.checked);
   const pending = items.filter((item) => !item.checked);
   const total = items.length;
@@ -98,6 +112,7 @@ export default function ListsScreen() {
             {item.name}
           </AppText>
           {!!item.selectedProductName && <AppText variant="caption" muted>{item.selectedProductName}</AppText>}
+          <AppText variant="caption" muted>{item.quantity ?? 1} {item.unit ?? 'un'}</AppText>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={'Escolher produto para ' + item.name} onPress={() => openSelection(item)} style={styles.choose}>
           <AppText style={{ color: colors.primary, fontSize: 22 }}>›</AppText>
@@ -112,6 +127,22 @@ export default function ListsScreen() {
           <AppText style={{ color: colors.muted, fontSize: 22, lineHeight: 26 }}>×</AppText>
         </Pressable>
       </View>
+      {editingId === item.id ? (
+        <View style={styles.quantityEditor}>
+          <TextInput accessibilityLabel="Quantidade" keyboardType="decimal-pad" value={quantityText} onChangeText={setQuantityText} style={[styles.quantityInput, { color: colors.text, borderColor: colors.border }]} />
+          <TextInput accessibilityLabel="Unidade" value={unitText} onChangeText={setUnitText} maxLength={20} style={[styles.quantityInput, { color: colors.text, borderColor: colors.border }]} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Salvar quantidade" onPress={() => void saveQuantity(item)}>
+            <AppText style={{ color: colors.primary }}>Salvar</AppText>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Cancelar edição" onPress={() => setEditingId(null)}>
+            <AppText muted>Cancelar</AppText>
+          </Pressable>
+        </View>
+      ) : (
+        <Pressable accessibilityRole="button" accessibilityLabel={'Editar quantidade de ' + item.name} onPress={() => { setEditingId(item.id); setQuantityText(String(item.quantity ?? 1)); setUnitText(item.unit ?? 'un'); }} style={styles.editQuantity}>
+          <AppText variant="caption" style={{ color: colors.primary }}>Editar quantidade</AppText>
+        </Pressable>
+      )}
       {index < count - 1 && <View style={[styles.divider, { backgroundColor: colors.border }]} />}
     </View>
   );
@@ -206,6 +237,9 @@ export default function ListsScreen() {
 }
 
 const styles = StyleSheet.create({
+  quantityEditor: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 15, paddingBottom: 12 },
+  quantityInput: { borderWidth: 1, borderRadius: 8, minWidth: 55, padding: 8 },
+  editQuantity: { paddingLeft: 51, paddingBottom: 10 },
   suggestion: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 14, gap: 8 },
   composer: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 16, paddingLeft: 14, paddingRight: 5, minHeight: 54 },
   input: { flex: 1, height: 50, fontSize: 15, paddingVertical: 8 },
