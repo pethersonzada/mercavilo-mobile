@@ -28,9 +28,9 @@ export async function addShoppingItem(name: string, productId: string | null = n
   const existing = await db.getFirstAsync<{ id: number; checked: number }>('SELECT id, checked FROM shopping_items WHERE LOWER(TRIM(name)) = LOWER(?) AND list_id = ? LIMIT 1', value, listId);
   if (existing) {
     if (selectedId) {
-      await db.runAsync('UPDATE shopping_items SET checked = 0, product_id = ?, selected_product_name = ? WHERE id = ?', selectedId, selectedName, existing.id);
+      await db.runAsync('UPDATE shopping_items SET checked = 0, product_id = ?, selected_product_name = ? WHERE id = ? AND list_id = ?', selectedId, selectedName, existing.id, listId);
     } else if (existing.checked) {
-      await db.runAsync('UPDATE shopping_items SET checked = 0 WHERE id = ?', existing.id);
+      await db.runAsync('UPDATE shopping_items SET checked = 0 WHERE id = ? AND list_id = ?', existing.id, listId);
     }
     return;
   }
