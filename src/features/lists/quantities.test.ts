@@ -32,26 +32,22 @@ test('rejects zero, negative and non-finite quantities', async () => {
 });
 
 test('rejects invalid item or list identifiers', async () => {
-  await expect(updateShoppingItemQuantity(0, 1, 'un')).rejects.toThrow(
-    'Item ou lista inválidos',
-  );
-  await expect(updateShoppingItemQuantity(12, 1, 'un', -1)).rejects.toThrow(
-    'Item ou lista inválidos',
-  );
+  const invalidItem = updateShoppingItemQuantity(0, 1, 'un');
+  await expect(invalidItem).rejects.toThrow('Item ou lista inválidos');
+  const invalidList = updateShoppingItemQuantity(12, 1, 'un', -1);
+  await expect(invalidList).rejects.toThrow('Item ou lista inválidos');
   expect(runAsync).not.toHaveBeenCalled();
 });
 
 test('rejects invalid units', async () => {
   await expect(updateShoppingItemQuantity(12, 1, ' ')).rejects.toThrow('Unidade inválida');
-  await expect(updateShoppingItemQuantity(12, 1, 'x'.repeat(21))).rejects.toThrow(
-    'Unidade inválida',
-  );
+  const longUnit = updateShoppingItemQuantity(12, 1, 'x'.repeat(21));
+  await expect(longUnit).rejects.toThrow('Unidade inválida');
   expect(runAsync).not.toHaveBeenCalled();
 });
 
 test('reports an item absent from the selected list', async () => {
   runAsync.mockResolvedValue({ changes: 0 });
-  await expect(updateShoppingItemQuantity(12, 1, 'un', 3)).rejects.toThrow(
-    'Item não encontrado',
-  );
+  const missingItem = updateShoppingItemQuantity(12, 1, 'un', 3);
+  await expect(missingItem).rejects.toThrow('Item não encontrado');
 });
