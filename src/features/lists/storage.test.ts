@@ -1,5 +1,11 @@
 import { getLocalDatabase } from '../../database/client';
-import { addShoppingItem, deleteShoppingItem, getShoppingItems, selectShoppingProduct, toggleShoppingItem } from './storage';
+import {
+  addShoppingItem,
+  deleteShoppingItem,
+  getShoppingItems,
+  selectShoppingProduct,
+  toggleShoppingItem,
+} from './storage';
 
 jest.mock('../../database/client', () => ({ getLocalDatabase: jest.fn() }));
 
