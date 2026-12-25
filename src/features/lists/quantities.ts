@@ -11,7 +11,12 @@ export async function updateShoppingItemQuantity(
   unit: string,
   listId = 1,
 ): Promise<void> {
-  if (!Number.isSafeInteger(itemId) || itemId <= 0 || !Number.isSafeInteger(listId) || listId <= 0) {
+  if (
+    !Number.isSafeInteger(itemId) ||
+    itemId <= 0 ||
+    !Number.isSafeInteger(listId) ||
+    listId <= 0
+  ) {
     throw new Error('Item ou lista inválidos');
   }
   if (!Number.isFinite(quantity) || quantity <= 0) {
