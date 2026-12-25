@@ -41,7 +41,8 @@ export async function addShoppingItem(name: string, productId: string | null = n
     }
     return;
   }
-  await db.runAsync('INSERT INTO shopping_items (name, product_id, selected_product_name, list_id) SELECT ?, ?, ?, id FROM shopping_lists WHERE id = ?', value, selectedId, selectedId ? selectedName : null, listId);
+  const result = await db.runAsync('INSERT INTO shopping_items (name, product_id, selected_product_name, list_id) SELECT ?, ?, ?, id FROM shopping_lists WHERE id = ?', value, selectedId, selectedId ? selectedName : null, listId);
+  if (result.changes === 0) throw new Error('Lista não encontrada');
 }
 export async function toggleShoppingItem(id: number, checked: boolean, listId = 1): Promise<void> {
   validateListId(listId);
