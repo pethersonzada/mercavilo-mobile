@@ -32,7 +32,7 @@ export default function CatalogScreen() {
   const { colors, isDark } = useTheme();
   const params = useLocalSearchParams<{ query?: string; itemId?: string; listId?: string }>();
   const router = useRouter();
-  const linkedListId = typeof params.listId === 'string' && /^[1-9]\\d*$/.test(params.listId) ? Number(params.listId) : 1;
+  const linkedListId = typeof params.listId === 'string' && /^[1-9][0-9]*$/.test(params.listId) ? Number(params.listId) : 1;
   const linkedItemId = typeof params.itemId === 'string' && /^\d+$/.test(params.itemId) ? Number(params.itemId) : null;
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const serverVariant = selectedType && selectedType !== 'Outros' ? selectedType : undefined;
