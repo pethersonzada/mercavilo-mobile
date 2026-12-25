@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppText } from '../../src/components/AppText';
@@ -18,6 +18,7 @@ export default function ListsScreen() {
   const { colors, isDark } = useTheme();
   const router = useRouter();
   const [items, setItems] = useState<ShoppingItem[]>([]);
+  const reloadSequence = useRef(0);
   const [lists, setLists] = useState<ShoppingList[]>([]);
   const [listId, setListId] = useState(1);
   const [listName, setListName] = useState('');
@@ -29,15 +30,28 @@ export default function ListsScreen() {
   const [quantityText, setQuantityText] = useState('1');
   const [unitText, setUnitText] = useState('un');
   const reload = useCallback(async () => {
+    const sequence = ++reloadSequence.current;
     try {
-      setLists(await getShoppingLists());
-      setItems(await getShoppingItems(listId));
+      const nextLists = await getShoppingLists();
+      const nextItems = await getShoppingItems(listId);
+      if (sequence !== reloadSequence.current) return;
+      setLists(nextLists);
+      setItems(nextItems);
       setError('');
     } catch {
-      setError('Não foi possível abrir sua lista neste aparelho.');
+      if (sequence === reloadSequence.current) {
+        setError('Não foi possível abrir sua lista neste aparelho.');
+      }
     }
   }, [listId]);
-  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+      return () => {
+        reloadSequence.current += 1;
+      };
+    }, [reload]),
+  );
 
   const add = async () => {
     if (!name.trim()) return;
