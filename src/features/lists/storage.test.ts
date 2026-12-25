@@ -29,6 +29,7 @@ test('reuses an existing list item when a catalog product is selected', async ()
     'product-1',
     'Arroz branco 1 kg',
     12,
+    1,
   );
   expect(runAsync).not.toHaveBeenCalledWith(
     expect.stringContaining('INSERT INTO'),
@@ -51,6 +52,7 @@ test('stores the selected variant without creating a new list item', async () =>
     'product-1',
     'Arroz integral 1 kg',
     12,
+    1,
   );
 });
 
@@ -90,6 +92,7 @@ test('preserves the selected variant when reusing a purchased item', async () =>
     'product-1',
     'Arroz branco 1 kg · Marca Teste',
     12,
+    1,
   );
 });
 
@@ -107,5 +110,28 @@ test('trims the catalog identifier and label before inserting', async () => {
     'Arroz',
     'product-1',
     'Arroz branco 1 kg',
+    1,
+  );
+});
+
+
+test('filters items by the requested list', async () => {
+  await getShoppingItems(3);
+  expect(getAllAsync).toHaveBeenCalledWith(expect.stringContaining('WHERE list_id = ?'), 3);
+});
+
+test('does not reuse an item from another list', async () => {
+  await addShoppingItem('Arroz', null, null, 3);
+  expect(getFirstAsync).toHaveBeenCalledWith(
+    expect.stringContaining('AND list_id = ?'),
+    'Arroz',
+    3,
+  );
+  expect(runAsync).toHaveBeenCalledWith(
+    expect.stringContaining('INSERT INTO shopping_items'),
+    'Arroz',
+    null,
+    null,
+    3,
   );
 });
