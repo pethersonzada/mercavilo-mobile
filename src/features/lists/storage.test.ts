@@ -114,7 +114,6 @@ test('trims the catalog identifier and label before inserting', async () => {
   );
 });
 
-
 test('filters items by the requested list', async () => {
   await getShoppingItems(3);
   expect(getAllAsync).toHaveBeenCalledWith(expect.stringContaining('WHERE list_id = ?'), 3);
