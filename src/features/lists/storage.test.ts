@@ -1,5 +1,5 @@
 import { getLocalDatabase } from '../../database/client';
-import { addShoppingItem, selectShoppingProduct, getShoppingItems } from './storage';
+import { addShoppingItem, deleteShoppingItem, getShoppingItems, selectShoppingProduct, toggleShoppingItem } from './storage';
 
 jest.mock('../../database/client', () => ({ getLocalDatabase: jest.fn() }));
 
@@ -166,4 +166,27 @@ test('reports when an item is added to a missing list', async () => {
   runAsync.mockResolvedValueOnce({ changes: 0 });
   const insertion = addShoppingItem('Arroz', null, null, 9);
   await expect(insertion).rejects.toThrow('Lista não encontrada');
+});
+
+test('rejects changing an item from another list', async () => {
+  runAsync.mockResolvedValue({ changes: 0 });
+  const toggling = toggleShoppingItem(12, true, 3);
+  await expect(toggling).rejects.toThrow('Item não encontrado');
+  expect(runAsync).toHaveBeenCalledWith(
+    expect.stringContaining('AND list_id = ?'),
+    1,
+    12,
+    3,
+  );
+});
+
+test('rejects deleting an item from another list', async () => {
+  runAsync.mockResolvedValue({ changes: 0 });
+  const removal = deleteShoppingItem(12, 3);
+  await expect(removal).rejects.toThrow('Item não encontrado');
+  expect(runAsync).toHaveBeenCalledWith(
+    expect.stringContaining('AND list_id = ?'),
+    12,
+    3,
+  );
 });
