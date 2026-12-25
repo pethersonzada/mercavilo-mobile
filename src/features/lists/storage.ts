@@ -47,12 +47,14 @@ export async function addShoppingItem(name: string, productId: string | null = n
 export async function toggleShoppingItem(id: number, checked: boolean, listId = 1): Promise<void> {
   validateListId(listId);
   const db = await database();
-  await db.runAsync('UPDATE shopping_items SET checked = ? WHERE id = ? AND list_id = ?', checked ? 1 : 0, id, listId);
+  const result = await db.runAsync('UPDATE shopping_items SET checked = ? WHERE id = ? AND list_id = ?', checked ? 1 : 0, id, listId);
+  if (result.changes === 0) throw new Error('Item não encontrado');
 }
 export async function deleteShoppingItem(id: number, listId = 1): Promise<void> {
   validateListId(listId);
   const db = await database();
-  await db.runAsync('DELETE FROM shopping_items WHERE id = ? AND list_id = ?', id, listId);
+  const result = await db.runAsync('DELETE FROM shopping_items WHERE id = ? AND list_id = ?', id, listId);
+  if (result.changes === 0) throw new Error('Item não encontrado');
 }
 
 export async function selectShoppingProduct(itemId: number, productId: string, productName: string, listId = 1): Promise<void> {
