@@ -92,6 +92,41 @@ def tap_button(label: str) -> None:
     adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
 
 
+def fill_input(label: str, value: str) -> None:
+    selected = next(
+        (node for node in nodes() if node.get("content-desc") == label),
+        None,
+    )
+    if selected is None:
+        raise AssertionError(f"Campo não encontrado: {label}")
+    bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", selected["bounds"])
+    if bounds is None:
+        raise AssertionError(f"Limites inválidos do campo: {label}")
+    x1, y1, x2, y2 = map(int, bounds.groups())
+    adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+    adb("shell", "input", "text", value)
+    adb("shell", "input", "keyevent", "4")
+
+def check_list_persistence() -> None:
+    tap_tab("Listas", "tab-listas")
+    wait_for("Minha lista", limit=30)
+    fill_input("Nome da nova lista", "TestePersistencia")
+    tap_button("Criar lista")
+    wait_for("TestePersistencia", limit=30)
+    fill_input("Nome do produto", "ArrozTeste")
+    tap_button("Adicionar produto")
+    wait_for("ArrozTeste", limit=30)
+    screenshot("lista-criada")
+    adb("shell", "am", "force-stop", PACKAGE)
+    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    wait_for("Olá, vamos às compras?", limit=120)
+    tap_tab("Listas", "tab-listas")
+    wait_for("Minha lista", limit=40)
+    tap_button("Abrir lista TestePersistencia")
+    wait_for("ArrozTeste", limit=30)
+    screenshot("lista-apos-reinicio")
+    print("CONFIRMADO: lista e item persistiram após reinício do processo", flush=True)
+
 def main() -> None:
     print("Instalando APK Android compilado pelo Gradle", flush=True)
     adb("install", "-r", "apk/app-release.apk", timeout=150)
@@ -126,6 +161,7 @@ def main() -> None:
         tap_tab(label, test_id)
         wait_for(expected, limit=25)
         screenshot(picture)
+    check_list_persistence()
     tap_tab("Ajustes", "tab-configuracoes")
     scroll_to("Diagnóstico e conectividade")
     tap_button("Diagnóstico e conectividade")
