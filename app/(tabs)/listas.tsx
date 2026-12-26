@@ -13,6 +13,7 @@ import {
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { createShoppingList, deleteShoppingList, getShoppingLists, renameShoppingList, type ShoppingList } from '../../src/features/lists/collections';
 import { updateShoppingItemQuantity } from '../../src/features/lists/quantities';
+import { moveShoppingItem } from '../../src/features/lists/reorder';
 
 export default function ListsScreen() {
   const { colors, isDark } = useTheme();
@@ -135,6 +136,14 @@ export default function ListsScreen() {
       } },
     ]);
   };
+  const move = async (item: ShoppingItem, direction: 'up' | 'down') => {
+    try {
+      await moveShoppingItem(item.id, listId, direction);
+      await reload();
+    } catch {
+      setError('Não foi possível mudar a ordem do produto.');
+    }
+  };
   const purchased = items.filter((item) => !!item.checked);
   const pending = items.filter((item) => !item.checked);
   const total = items.length;
@@ -169,6 +178,14 @@ export default function ListsScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel={'Escolher produto para ' + item.name} onPress={() => openSelection(item)} style={styles.choose}>
           <AppText style={{ color: colors.primary, fontSize: 22 }}>›</AppText>
         </Pressable>
+        <View style={styles.reorder}>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Subir ' + item.name} disabled={index === 0} onPress={() => void move(item, 'up')}>
+            <AppText style={{ color: index === 0 ? colors.muted : colors.primary }}>↑</AppText>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Descer ' + item.name} disabled={index === count - 1} onPress={() => void move(item, 'down')}>
+            <AppText style={{ color: index === count - 1 ? colors.muted : colors.primary }}>↓</AppText>
+          </Pressable>
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={'Remover ' + item.name}
@@ -311,6 +328,7 @@ export default function ListsScreen() {
 }
 
 const styles = StyleSheet.create({
+  reorder: { gap: 3, alignItems: 'center', justifyContent: 'center' },
   quantityEditor: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 15, paddingBottom: 12 },
   quantityInput: { borderWidth: 1, borderRadius: 8, minWidth: 55, padding: 8 },
   editQuantity: { paddingLeft: 51, paddingBottom: 10 },
