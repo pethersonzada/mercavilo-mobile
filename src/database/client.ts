@@ -5,7 +5,12 @@ let pendingDatabase: Promise<SQLite.SQLiteDatabase> | undefined;
 
 export function getLocalDatabase(): Promise<SQLite.SQLiteDatabase> {
   if (!pendingDatabase) {
-    pendingDatabase = SQLite.openDatabaseAsync('mercavilo.db').catch((error: unknown) => {
+    pendingDatabase = SQLite.openDatabaseAsync('mercavilo.db')
+      .then(async (db) => {
+        await applyMigrations(db);
+        return db;
+      })
+      .catch((error: unknown) => {
       pendingDatabase = undefined; // permite tentar novamente após erro transitório
       throw error;
     });
@@ -21,7 +26,6 @@ export async function verifyLocalDatabase(): Promise<boolean> {
 
 export async function initializeLocalDatabase(): Promise<void> {
   const db = await getLocalDatabase();
-  await applyMigrations(db);
   if (!(await verifyLocalDatabase()))
     throw new Error('SQLite não respondeu à consulta de verificação.');
 }
