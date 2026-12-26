@@ -5,7 +5,12 @@ export async function moveShoppingItem(
   listId: number,
   direction: 'up' | 'down',
 ): Promise<void> {
-  if (!Number.isSafeInteger(itemId) || itemId <= 0 || !Number.isSafeInteger(listId) || listId <= 0) {
+  if (
+    !Number.isSafeInteger(itemId) ||
+    itemId <= 0 ||
+    !Number.isSafeInteger(listId) ||
+    listId <= 0
+  ) {
     throw new Error('Item ou lista inválidos');
   }
   if (direction !== 'up' && direction !== 'down') throw new Error('Direção inválida');
@@ -23,7 +28,17 @@ export async function moveShoppingItem(
     if (otherIndex < 0 || otherIndex >= items.length) return;
     const current = items[index];
     const other = items[otherIndex];
-    await tx.runAsync('UPDATE shopping_items SET position = ? WHERE id = ? AND list_id = ?', other.position, current.id, listId);
-    await tx.runAsync('UPDATE shopping_items SET position = ? WHERE id = ? AND list_id = ?', current.position, other.id, listId);
+    await tx.runAsync(
+      'UPDATE shopping_items SET position = ? WHERE id = ? AND list_id = ?',
+      other.position,
+      current.id,
+      listId,
+    );
+    await tx.runAsync(
+      'UPDATE shopping_items SET position = ? WHERE id = ? AND list_id = ?',
+      current.position,
+      other.id,
+      listId,
+    );
   });
 }
