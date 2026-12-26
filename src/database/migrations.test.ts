@@ -16,7 +16,7 @@ const db = {
 beforeEach(() => {
   jest.clearAllMocks();
   getFirstAsync.mockResolvedValue({ user_version: 0 });
-  getAllAsync.mockResolvedValueOnce([{ name: 'id' }, { name: 'selected_product_name' }]);
+  getAllAsync.mockResolvedValue([{ name: 'id' }, { name: 'selected_product_name' }]);
 });
 
 test('adds list and quantity columns without deleting existing items', async () => {
@@ -57,7 +57,7 @@ test('does not recreate an existing list_id, quantity or unit column', async () 
 });
 
 test('creates the items table on a fresh installation', async () => {
-  getAllAsync.mockReset().mockResolvedValueOnce([{ name: 'id' }, { name: 'name' }]);
+  getAllAsync.mockReset().mockResolvedValue([{ name: 'id' }, { name: 'name' }]);
   await applyMigrations(db);
   expect(execAsync).toHaveBeenCalledWith(
     expect.stringContaining('CREATE TABLE IF NOT EXISTS shopping_items'),
