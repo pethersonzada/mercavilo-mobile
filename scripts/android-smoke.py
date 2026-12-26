@@ -113,7 +113,7 @@ def assert_item_above(first: str, second: str) -> None:
         node = next((item for item in current if item.get("content-desc") == label), None)
         if node is None:
             raise AssertionError(f"Produto não encontrado para verificar ordem: {label}")
-        bounds = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", node["bounds"])
+        bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node["bounds"])
         if bounds is None:
             raise AssertionError(f"Limites inválidos do produto: {label}")
         return int(bounds.group(2))
