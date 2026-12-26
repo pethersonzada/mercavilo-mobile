@@ -147,7 +147,37 @@ def check_list_persistence() -> None:
     wait_for("FeijaoTeste", limit=30)
     assert_item_above("ArrozTeste", "FeijaoTeste")
     screenshot("lista-apos-reinicio")
-    print("CONFIRMADO: lista e item persistiram após reinício do processo", flush=True)
+    print("CONFIRMADO: lista e ordem dos itens persistiram após reinício", flush=True)
+
+    # Reinstala o mesmo APK sem limpar dados, como numa instalação por cima.
+    # Não equivale a atualizar para um versionCode maior.
+    adb("install", "-r", "apk/app-release.apk", timeout=150)
+    adb("shell", "am", "force-stop", PACKAGE)
+    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    wait_for("Olá, vamos às compras?", limit=120)
+    tap_tab("Listas", "tab-listas")
+    wait_for("Minha lista", limit=40)
+    tap_button("Abrir lista TestePersistencia")
+    wait_for("ArrozTeste", limit=30)
+    wait_for("FeijaoTeste", limit=30)
+    assert_item_above("ArrozTeste", "FeijaoTeste")
+    screenshot("lista-apos-reinstalacao")
+    print("CONFIRMADO: lista e ordem preservadas após adb install -r", flush=True)
+
+    # Exercita operações SQLite com o rádio desligado, sem depender da API.
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
+    try:
+        mode = adb("shell", "settings", "get", "global", "airplane_mode_on").strip()
+        if mode != "1":
+            raise AssertionError(f"Modo avião não ativado: {mode}")
+        fill_input("Nome do produto", "OfflineTeste")
+        tap_button("Adicionar produto")
+        wait_for("OfflineTeste", limit=30)
+        screenshot("lista-modo-aviao")
+        print("CONFIRMADO: produto criado em modo avião", flush=True)
+    finally:
+        adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
+
 
 def main() -> None:
     print("Instalando APK Android compilado pelo Gradle", flush=True)
