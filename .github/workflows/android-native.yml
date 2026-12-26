@@ -119,6 +119,13 @@ jobs:
         with:
           name: mercavilo-android-teste
           path: apk
+      - name: Baixar APK publicado da versão 0.1.6
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.1.6 --repo "${{ github.repository }}" --pattern mercavilo.apk --dir apk/versao-anterior
+          test -s apk/versao-anterior/mercavilo.apk
+          mv apk/versao-anterior/mercavilo.apk apk/mercavilo-v0.1.6.apk
       - name: Instalar dependências locais
         run: |
           npm ci
