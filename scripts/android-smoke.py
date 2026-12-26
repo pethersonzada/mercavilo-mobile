@@ -107,6 +107,20 @@ def fill_input(label: str, value: str) -> None:
     adb("shell", "input", "text", value)
     adb("shell", "input", "keyevent", "4")
 
+def assert_item_above(first: str, second: str) -> None:
+    current = nodes()
+    def top(label: str) -> int:
+        node = next((item for item in current if item.get("content-desc") == label), None)
+        if node is None:
+            raise AssertionError(f"Produto não encontrado para verificar ordem: {label}")
+        bounds = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", node["bounds"])
+        if bounds is None:
+            raise AssertionError(f"Limites inválidos do produto: {label}")
+        return int(bounds.group(2))
+    if top(first) >= top(second):
+        raise AssertionError(f"Ordem incorreta: {first} deveria aparecer antes de {second}")
+    print(f"CONFIRMADO: {first} aparece antes de {second}", flush=True)
+
 def check_list_persistence() -> None:
     tap_tab("Listas", "tab-listas")
     wait_for("Minha lista", limit=30)
@@ -116,6 +130,12 @@ def check_list_persistence() -> None:
     fill_input("Nome do produto", "ArrozTeste")
     tap_button("Adicionar produto")
     wait_for("ArrozTeste", limit=30)
+    fill_input("Nome do produto", "FeijaoTeste")
+    tap_button("Adicionar produto")
+    wait_for("FeijaoTeste", limit=30)
+    tap_button("Subir ArrozTeste")
+    time.sleep(2)
+    assert_item_above("ArrozTeste", "FeijaoTeste")
     screenshot("lista-criada")
     adb("shell", "am", "force-stop", PACKAGE)
     adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
@@ -124,6 +144,8 @@ def check_list_persistence() -> None:
     wait_for("Minha lista", limit=40)
     tap_button("Abrir lista TestePersistencia")
     wait_for("ArrozTeste", limit=30)
+    wait_for("FeijaoTeste", limit=30)
+    assert_item_above("ArrozTeste", "FeijaoTeste")
     screenshot("lista-apos-reinicio")
     print("CONFIRMADO: lista e item persistiram após reinício do processo", flush=True)
 
