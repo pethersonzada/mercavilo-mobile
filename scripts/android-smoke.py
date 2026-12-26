@@ -202,7 +202,15 @@ def check_upgrade_from_release() -> None:
     wait_for("Olá, vamos às compras?", limit=120)
     tap_tab("Listas", "tab-listas")
     wait_for("Minha lista", limit=40)
-    wait_for("LegadoTeste", limit=30)
+    try:
+        wait_for("LegadoTeste", limit=30)
+    except AssertionError:
+        # Captura o erro SQLite/React Native real para diagnosticar a migração.
+        log = adb("logcat", "-d", "-t", "1500", timeout=60)
+        (ARTIFACTS / "falha-migracao-logcat.txt").write_text(log, encoding="utf-8")
+        screenshot("falha-migracao")
+        print("Logcat salvo em artifacts/android-native/falha-migracao-logcat.txt", flush=True)
+        raise
     screenshot("lista-legada-apos-atualizacao")
     print("CONFIRMADO: item legado preservado após instalar APK novo sobre v0.1.6", flush=True)
 
