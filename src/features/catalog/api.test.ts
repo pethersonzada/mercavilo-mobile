@@ -37,13 +37,14 @@ test('accepts a product with valid brand and category', async () => {
   );
 });
 
-test('sends a normalized variant as a server-side filter', async () => {
+test('does not send unsupported variant filters to the API', async () => {
   respond([product]);
-  await searchProducts('arroz', 2, 'Arbóreo');
+  await searchProducts('arroz', 2);
   expect(global.fetch).toHaveBeenCalledWith(
-    expect.stringContaining('search=arroz&page=2&limit=30&variant=Arb%C3%B3reo'),
+    expect.stringContaining('search=arroz&page=2&limit=30'),
     expect.any(Object),
   );
+  expect((global.fetch as jest.Mock).mock.calls[0][0]).not.toContain('variant=');
 });
 
 test('accepts a product without a registered brand or category', async () => {
