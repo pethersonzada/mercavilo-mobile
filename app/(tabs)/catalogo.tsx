@@ -35,7 +35,6 @@ export default function CatalogScreen() {
   const linkedListId = typeof params.listId === 'string' && /^[1-9][0-9]*$/.test(params.listId) ? Number(params.listId) : 1;
   const linkedItemId = typeof params.itemId === 'string' && /^\d+$/.test(params.itemId) ? Number(params.itemId) : null;
   const [selectedType, setSelectedType] = useState<string | null>(null);
-  const serverVariant = selectedType && selectedType !== 'Outros' ? selectedType : undefined;
   const [choosingType, setChoosingType] = useState(true);
   useEffect(() => {
     if (typeof params.query === 'string' && params.query.trim()) {
@@ -83,7 +82,7 @@ export default function CatalogScreen() {
     let active = true;
     setLoading(true);
     setError('');
-    searchProducts(search, page, serverVariant).then(result => {
+    searchProducts(search, page).then(result => {
       if (!active || latestQuery.current.trim() !== search) return;
       setProducts(current => uniqueProductsById(page === 1 ? result.items : [...current, ...result.items]));
       setHasMore(result.hasMore && result.items.length > 0);
@@ -96,7 +95,7 @@ export default function CatalogScreen() {
     })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [search, page, refresh, typeStep, serverVariant]);
+  }, [search, page, refresh, typeStep]);
   const submit = () => { latestQuery.current = query.trim(); setLoadedPage(0); setProducts([]); setHasMore(false); setError(''); setNotice(''); setBrandFilter(null); setPage(1); setSearch(query.trim()); setChoosingType(false); setRefresh(v => v + 1); };
   const chooseType = (type: string | null) => {
     setSelectedType(type);
@@ -114,7 +113,7 @@ export default function CatalogScreen() {
   };
   const normalized = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
   const matchingType = products.filter(product => matchesVariant(product, selectedType, availableTypes));
-  const searchingMoreForType = query.trim() === search && !!selectedType && matchingType.length === 0 && hasMore && !serverVariant && page < MAX_AUTO_VARIANT_PAGES && !error;
+  const searchingMoreForType = query.trim() === search && !!selectedType && matchingType.length === 0 && hasMore && page < MAX_AUTO_VARIANT_PAGES && !error;
   const visibleProducts = query.trim() !== search ? [] : selectedType ? matchingType : products;
   useEffect(() => {
     if (!typeStep && query.trim() === search && selectedType && !loading && !error && hasMore && loadedPage === page && !serverVariant && page < MAX_AUTO_VARIANT_PAGES && matchingType.length === 0) {
