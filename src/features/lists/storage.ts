@@ -22,7 +22,7 @@ async function database() {
 export async function getShoppingItems(listId = 1): Promise<ShoppingItem[]> {
   validateListId(listId);
   const db = await database();
-  return db.getAllAsync<ShoppingItem>('SELECT id, name, product_id AS productId, selected_product_name AS selectedProductName, checked, quantity, unit, created_at AS createdAt FROM shopping_items WHERE list_id = ? ORDER BY checked ASC, id DESC', listId);
+  return db.getAllAsync<ShoppingItem>('SELECT id, name, product_id AS productId, selected_product_name AS selectedProductName, checked, quantity, unit, created_at AS createdAt FROM shopping_items WHERE list_id = ? ORDER BY checked ASC, COALESCE(position, -id) ASC, id DESC', listId);
 }
 export async function addShoppingItem(name: string, productId: string | null = null, productName: string | null = null, listId = 1): Promise<void> {
   validateListId(listId);
