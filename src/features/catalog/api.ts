@@ -12,12 +12,12 @@ export type CatalogProduct = {
 };
 export type CatalogPage = { items: CatalogProduct[]; page: number; limit: number; hasMore: boolean };
 
-export async function searchProducts(search: string, page = 1, variant?: string): Promise<CatalogPage> {
+export async function searchProducts(search: string, page = 1): Promise<CatalogPage> {
   if (!isApiUrlValid(environment.apiUrl)) throw new Error('Endereço da API não configurado.');
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), environment.timeoutMs);
   try {
-    const url = environment.apiUrl + '/products?search=' + encodeURIComponent(search.trim()) + '&page=' + page + '&limit=30' + (variant ? '&variant=' + encodeURIComponent(variant) : '');
+    const url = environment.apiUrl + '/products?search=' + encodeURIComponent(search.trim()) + '&page=' + page + '&limit=30';
     const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
     if (!response.ok) throw new Error('Falha ao consultar produtos (HTTP ' + response.status + ').');
     const data: unknown = await response.json();
