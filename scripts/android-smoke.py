@@ -179,9 +179,36 @@ def check_list_persistence() -> None:
         adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
 
 
-def main() -> None:
-    print("Instalando APK Android compilado pelo Gradle", flush=True)
+def check_upgrade_from_release() -> None:
+    """Instala a release antiga, grava um item e instala o APK atual sem apagar dados."""
+    old_apk = Path("apk/mercavilo-v0.1.6.apk")
+    if not old_apk.is_file():
+        raise AssertionError("APK da release v0.1.6 ausente: teste de atualização obrigatório")
+    adb("install", "-r", str(old_apk), timeout=150)
+    adb("shell", "am", "force-stop", PACKAGE)
+    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    wait_for("Olá, vamos às compras?", limit=120)
+    tap_tab("Listas", "tab-listas")
+    wait_for("Minha lista", limit=40)
+    fill_input("Nome do produto", "LegadoTeste")
+    tap_button("Adicionar produto")
+    wait_for("LegadoTeste", limit=30)
+    screenshot("lista-versao-016")
+
+    # Falha se a assinatura não permitir atualizar o pacote sem limpar dados.
     adb("install", "-r", "apk/app-release.apk", timeout=150)
+    adb("shell", "am", "force-stop", PACKAGE)
+    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    wait_for("Olá, vamos às compras?", limit=120)
+    tap_tab("Listas", "tab-listas")
+    wait_for("Minha lista", limit=40)
+    wait_for("LegadoTeste", limit=30)
+    screenshot("lista-legada-apos-atualizacao")
+    print("CONFIRMADO: item legado preservado após instalar APK novo sobre v0.1.6", flush=True)
+
+def main() -> None:
+    print("Testando atualização da release v0.1.6 para o APK compilado", flush=True)
+    check_upgrade_from_release()
     adb("shell", "am", "force-stop", PACKAGE)
     adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
     # Emuladores lentos podem mostrar um ANR do Pixel Launcher sobre o app.
