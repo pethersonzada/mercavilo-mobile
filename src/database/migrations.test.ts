@@ -36,7 +36,9 @@ test('adds list and quantity columns without deleting existing items', async () 
   expect(execAsync).toHaveBeenCalledWith('PRAGMA user_version = 1');
   expect(execAsync).toHaveBeenCalledWith('PRAGMA user_version = 2');
   expect(execAsync).toHaveBeenCalledWith('ALTER TABLE shopping_items ADD COLUMN position INTEGER');
-  expect(execAsync).toHaveBeenCalledWith('UPDATE shopping_items SET position = -id WHERE position IS NULL');
+  expect(execAsync).toHaveBeenCalledWith(
+    'UPDATE shopping_items SET position = -id WHERE position IS NULL',
+  );
   expect(execAsync.mock.calls.flat().join(' ')).not.toMatch(
     /DROP TABLE|DELETE FROM shopping_items/,
   );
@@ -51,7 +53,12 @@ test('does not repeat a completed migration', async () => {
 test('does not recreate an existing list_id, quantity or unit column', async () => {
   getAllAsync
     .mockReset()
-    .mockResolvedValue([{ name: 'list_id' }, { name: 'quantity' }, { name: 'unit' }, { name: 'position' }]);
+    .mockResolvedValue([
+      { name: 'list_id' },
+      { name: 'quantity' },
+      { name: 'unit' },
+      { name: 'position' },
+    ]);
   await applyMigrations(db);
   expect(execAsync.mock.calls.flat().join(' ')).not.toMatch(/ALTER TABLE/);
 });
