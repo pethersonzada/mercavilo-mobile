@@ -36,6 +36,17 @@ export const localMigrations: readonly LocalMigration[] = [
       await db.execAsync('UPDATE shopping_items SET list_id = 1 WHERE list_id IS NULL');
     },
   },
+  {
+    version: 2,
+    execute: async (db) => {
+      const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(shopping_items)');
+      if (!columns.some((column) => column.name === 'position')) {
+        await db.execAsync('ALTER TABLE shopping_items ADD COLUMN position INTEGER');
+      }
+      // A ordem anterior era por id decrescente em cada grupo.
+      await db.execAsync('UPDATE shopping_items SET position = -id WHERE position IS NULL');
+    },
+  },
 ];
 
 export async function applyMigrations(db: SQLiteDatabase): Promise<void> {
