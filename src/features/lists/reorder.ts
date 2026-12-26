@@ -28,6 +28,7 @@ export async function moveShoppingItem(
     if (otherIndex < 0 || otherIndex >= items.length) return;
     const current = items[index];
     const other = items[otherIndex];
+    if (!current || !other) throw new Error('Item não encontrado');
     await tx.runAsync(
       'UPDATE shopping_items SET position = ? WHERE id = ? AND list_id = ?',
       other.position,
