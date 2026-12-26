@@ -116,10 +116,10 @@ export default function CatalogScreen() {
   const searchingMoreForType = query.trim() === search && !!selectedType && matchingType.length === 0 && hasMore && page < MAX_AUTO_VARIANT_PAGES && !error;
   const visibleProducts = query.trim() !== search ? [] : selectedType ? matchingType : products;
   useEffect(() => {
-    if (!typeStep && query.trim() === search && selectedType && !loading && !error && hasMore && loadedPage === page && !serverVariant && page < MAX_AUTO_VARIANT_PAGES && matchingType.length === 0) {
+    if (!typeStep && query.trim() === search && selectedType && !loading && !error && hasMore && loadedPage === page && page < MAX_AUTO_VARIANT_PAGES && matchingType.length === 0) {
       setPage(current => current + 1);
     }
-  }, [typeStep, query, search, selectedType, loading, error, hasMore, loadedPage, page, products.length, matchingType.length, serverVariant]);
+  }, [typeStep, query, search, selectedType, loading, error, hasMore, loadedPage, page, products.length, matchingType.length]);
   const sortedProducts = [...visibleProducts].sort((a, b) => {
     const term = normalized(search);
     const rank = (product: CatalogProduct) => {
