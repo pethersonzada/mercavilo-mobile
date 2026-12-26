@@ -11,9 +11,9 @@ export function getLocalDatabase(): Promise<SQLite.SQLiteDatabase> {
         return db;
       })
       .catch((error: unknown) => {
-      pendingDatabase = undefined; // permite tentar novamente após erro transitório
-      throw error;
-    });
+        pendingDatabase = undefined; // permite tentar novamente após erro transitório
+        throw error;
+      });
   }
   return pendingDatabase;
 }
