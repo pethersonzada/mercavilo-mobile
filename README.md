@@ -16,6 +16,8 @@ npm start
 
 O `package-lock.json` está versionado. Use `npm ci` em novas instalações e no CI. Execute `npm install` apenas ao modificar as dependências e revise o diff.
 
+A URL da API é obrigatória para consultar o catálogo. O aplicativo não usa mais o endpoint legado do Render como padrão. Sem `EXPO_PUBLIC_API_URL`, listas locais e navegação continuam funcionando, e o painel de diagnóstico mostra `API: Não configurada`. O APK incorpora essa variável no momento da compilação: mudar `.env` depois de gerar o APK não altera seu endereço.
+
 Configure `EXPO_PUBLIC_API_URL` com uma URL realmente acessível pelo dispositivo:
 
 | Dispositivo                   | Exemplo de URL                                                   |
