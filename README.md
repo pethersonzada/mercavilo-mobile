@@ -105,3 +105,11 @@ O APK de teste usa a chave de depuração gerada pelo template, apenas para vali
 O workflow `.github/workflows/android-native.yml` verifica a presença do bundle JavaScript e das três arquiteturas no APK e testa um servidor NestJS real. O teste automatizado `scripts/android-smoke.py` instala o APK, abre as cinco seções, verifica o SQLite nativo, consulta `/health`, desliga o backend e exige que a navegação continue funcionando. Os resultados e capturas de tela são publicados como artefatos temporários no GitHub Actions. Um teste somente com Jest/Metro não substitui essas evidências.
 
 O código nativo `android/` é gerado pelo Expo Prebuild e permanece fora do Git. O aplicativo não armazena dados sensíveis nesta etapa; quando necessário em funcionalidades autorizadas, utilize armazenamento Android seguro como Expo SecureStore.
+
+## Baixar o protótipo Android 0.1.7 offline
+
+O workflow [APK offline para instalação](https://github.com/pethersonzada/mercavilo-mobile/actions/workflows/apk-offline.yml) gera um APK instalável para testes em aparelho físico, com SQLite e navegação local. Na aba **Actions**, abra a execução aprovada mais recente e baixe o artefato `mercavilo-v0.1.7-offline`; extraia o ZIP e instale `mercavilo-v0.1.7-offline.apk`. A soma SHA-256 acompanha o arquivo. O artefato expira após 30 dias.
+
+O APK é compilado com `EXPO_PUBLIC_API_URL` vazia. Isso evita apontar o celular para `10.0.2.2` (endereço exclusivo do emulador) ou para a API antiga do Render. **O catálogo remoto e a sincronização dependem de uma futura compilação com endereço real da API.** Esta versão serve para validar as telas, listas e persistência offline. A instalação usa assinatura de teste do projeto; se o Android rejeitar atualização por assinatura diferente, preserve os dados necessários antes de desinstalar a versão anterior. A instalação em aparelho físico ainda precisa de homologação.
+
+O workflow é acionado automaticamente quando `app.json` ou o próprio workflow muda na `main`, e pode ser executado manualmente. Ele apenas disponibiliza um artefato temporário: não cria GitHub Release, não faz deploy e não executa commits automáticos.

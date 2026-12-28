@@ -3,7 +3,7 @@
     "name": "Mercavilo",
     "slug": "mercavilo-mobile",
     "scheme": "mercavilo",
-    "version": "0.1.6",
+    "version": "0.1.7",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/images/mercavilo_etiqueta_tema_claro.png",
@@ -16,7 +16,7 @@
     },
     "android": {
       "package": "br.com.mercavilo.mobile",
-      "versionCode": 7
+      "versionCode": 8
     }
   }
 }
