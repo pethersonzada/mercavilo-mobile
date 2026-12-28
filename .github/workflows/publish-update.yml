@@ -1,9 +1,6 @@
 name: Publicar atualização 0.1.5
 
 on:
-  push:
-    branches: [feat/usable-catalog-offline-list]
-    paths: ['.github/workflows/publish-update.yml']
   workflow_dispatch:
 
 permissions:
