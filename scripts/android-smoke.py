@@ -85,9 +85,10 @@ def main() -> None:
     # Em Configurações ele aparece no topo, sem depender de rolagem.
     tap_tab("Ajustes", "tab-configuracoes")
     wait_for("Ajustes", limit=30)
+    wait_for("Diagnóstico e conectividade", limit=30)
     tap_button("Diagnóstico e conectividade")
     wait_for("Banco no aparelho: Disponível", limit=100)
-    wait_for("Backend local: Disponível", limit=60)
+    wait_for("Backend: Disponível", limit=60)
     screenshot("infraestrutura")
     tap_tab("Início", "tab-inicio")
     wait_for("Olá, vamos às compras?", limit=30)
@@ -116,7 +117,7 @@ def main() -> None:
     tap_tab("Ajustes", "tab-configuracoes")
     wait_for("Ajustes", limit=30)
     tap_button("Verificar novamente")
-    wait_for("Backend local: Indisponível", limit=45)
+    wait_for("Backend: Indisponível", limit=45)
     wait_for("Banco no aparelho: Disponível", limit=30)
     screenshot("api-desligada")
     for label, test_id, expected in (
