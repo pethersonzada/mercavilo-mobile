@@ -66,6 +66,17 @@ def tap_tab(label: str, test_id: str) -> None:
 def tap_button(label: str) -> None:
     selected = next((n for n in nodes() if n.get("text") == label or n.get("content-desc") == label), None)
     if selected is None:
+        # O botão pode estar abaixo da área visível em telas pequenas.
+        for _ in range(4):
+            adb("shell", "input", "swipe", "500", "1500", "500", "450", "400")
+            time.sleep(1)
+            selected = next(
+                (n for n in nodes() if n.get("text") == label or n.get("content-desc") == label),
+                None,
+            )
+            if selected is not None:
+                break
+    if selected is None:
         raise AssertionError(f"Botão não encontrado: {label}")
     match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", selected["bounds"])
     if match is None:
