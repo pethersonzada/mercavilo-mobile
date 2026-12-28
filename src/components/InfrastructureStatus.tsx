@@ -1,4 +1,5 @@
 import { useTheme } from '../theme/ThemeProvider';
+import { environment, getApiAddressLabel } from '../config/environment';
 import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 import { colors, radii, spacing } from '../theme/tokens';
@@ -41,7 +42,10 @@ export function InfrastructureStatus({ backend, sqlite }: Props) {
     >
       <AppText variant="subtitle">Estado do ambiente</AppText>
       <StatusRow label="Banco no aparelho" status={sqlite} />
-      <StatusRow label="Backend local" status={backend} />
+      <StatusRow label="Backend" status={backend} />
+      <AppText muted variant="caption">
+        API: {getApiAddressLabel(environment.apiUrl)}
+      </AppText>
       {backend === 'indisponivel' && (
         <AppText muted variant="caption">
           O aplicativo continua disponível sem conexão com a API.

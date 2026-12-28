@@ -66,6 +66,17 @@ def tap_tab(label: str, test_id: str) -> None:
 def tap_button(label: str) -> None:
     selected = next((n for n in nodes() if n.get("text") == label or n.get("content-desc") == label), None)
     if selected is None:
+        # O botão pode estar abaixo da área visível em telas pequenas.
+        for _ in range(4):
+            adb("shell", "input", "swipe", "500", "1500", "500", "450", "400")
+            time.sleep(1)
+            selected = next(
+                (n for n in nodes() if n.get("text") == label or n.get("content-desc") == label),
+                None,
+            )
+            if selected is not None:
+                break
+    if selected is None:
         raise AssertionError(f"Botão não encontrado: {label}")
     match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", selected["bounds"])
     if match is None:
@@ -87,7 +98,7 @@ def main() -> None:
     wait_for("Ajustes", limit=30)
     tap_button("Diagnóstico e conectividade")
     wait_for("Banco no aparelho: Disponível", limit=100)
-    wait_for("Backend local: Disponível", limit=60)
+    wait_for("Backend: Disponível", limit=60)
     screenshot("infraestrutura")
     tap_tab("Início", "tab-inicio")
     wait_for("Olá, vamos às compras?", limit=30)
@@ -116,7 +127,7 @@ def main() -> None:
     tap_tab("Ajustes", "tab-configuracoes")
     wait_for("Ajustes", limit=30)
     tap_button("Verificar novamente")
-    wait_for("Backend local: Indisponível", limit=45)
+    wait_for("Backend: Indisponível", limit=45)
     wait_for("Banco no aparelho: Disponível", limit=30)
     screenshot("api-desligada")
     for label, test_id, expected in (

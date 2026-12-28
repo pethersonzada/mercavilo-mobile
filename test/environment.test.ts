@@ -1,6 +1,9 @@
-import { getApiAddressLabel, isApiUrlValid } from '../src/config/environment';
+import { environment, getApiAddressLabel, isApiUrlValid } from '../src/config/environment';
 
 describe('configuração local', () => {
+  it('não usa a API legada quando falta configuração', () => {
+    expect(environment.apiUrl).not.toBe('https://mercavilo-api.onrender.com');
+  });
   it('aceita URLs HTTP e HTTPS válidas', () => {
     expect(isApiUrlValid('http://10.0.2.2:3000')).toBe(true);
     expect(isApiUrlValid('https://example.test')).toBe(true);
