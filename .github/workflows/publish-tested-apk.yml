@@ -1,8 +1,5 @@
 name: Publicar APK de teste validado
 on:
-  push:
-    branches: [feat/usable-catalog-offline-list]
-    paths: [.github/workflows/publish-tested-apk.yml]
   workflow_dispatch:
 permissions:
   actions: read
