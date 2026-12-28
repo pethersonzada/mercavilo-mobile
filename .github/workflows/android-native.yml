@@ -178,7 +178,7 @@ jobs:
           retention-days: 7
 
   publicar-atualizador:
-    if: ${{ github.ref == 'refs/heads/main' && needs.testar-emulador.result == 'success' }}
+    if: ${{ false }}
     permissions:
       contents: write
     needs: testar-emulador
