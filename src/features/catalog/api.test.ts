@@ -37,7 +37,7 @@ test('accepts a product with valid brand and category', async () => {
   );
 });
 
-test('does not send unsupported variant filters to the API', async () => {
+test('omits the variant parameter when no type is selected', async () => {
   respond([product]);
   await searchProducts('arroz', 2);
   expect(global.fetch).toHaveBeenCalledWith(
@@ -45,6 +45,24 @@ test('does not send unsupported variant filters to the API', async () => {
     expect.any(Object),
   );
   expect((global.fetch as jest.Mock).mock.calls[0][0]).not.toContain('variant=');
+});
+
+test('sends the selected variant to the API before pagination', async () => {
+  respond([product]);
+  await searchProducts('arroz', 2, 'Integral');
+  expect(global.fetch).toHaveBeenCalledWith(
+    expect.stringContaining('search=arroz&page=2&limit=30&variant=Integral'),
+    expect.any(Object),
+  );
+});
+
+test('encodes variants containing spaces and accents', async () => {
+  respond([product]);
+  await searchProducts('café', 1, 'Torrado e moído');
+  expect(global.fetch).toHaveBeenCalledWith(
+    expect.stringContaining('variant=Torrado%20e%20mo%C3%ADdo'),
+    expect.any(Object),
+  );
 });
 
 test('accepts a product without a registered brand or category', async () => {
