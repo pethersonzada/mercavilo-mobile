@@ -96,7 +96,6 @@ def main() -> None:
     # Em Configurações ele aparece no topo, sem depender de rolagem.
     tap_tab("Ajustes", "tab-configuracoes")
     wait_for("Ajustes", limit=30)
-    wait_for("Diagnóstico e conectividade", limit=30)
     tap_button("Diagnóstico e conectividade")
     wait_for("Banco no aparelho: Disponível", limit=100)
     wait_for("Backend: Disponível", limit=60)
