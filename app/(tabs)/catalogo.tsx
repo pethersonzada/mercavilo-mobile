@@ -9,8 +9,6 @@ import { presentProduct, uniqueProductsById } from '../../src/features/catalog/p
 import { matchesVariant } from '../../src/features/catalog/variants';
 import { addShoppingItem, selectShoppingProduct } from '../../src/features/lists/storage';
 
-const MAX_AUTO_VARIANT_PAGES = 5;
-
 function friendlyName(name: string): string {
   const cleaned = name.replace(/\s+/g, ' ').trim().toLocaleLowerCase('pt-BR');
   const titled = cleaned.replace(/(^|[\s/-])([\p{L}])/gu, (_, space: string, letter: string) => space + letter.toLocaleUpperCase('pt-BR'));
@@ -84,7 +82,7 @@ export default function CatalogScreen() {
     setError('');
     searchProducts(search, page).then(result => {
       if (!active || latestQuery.current.trim() !== search) return;
-      setProducts(current => uniqueProductsById(page === 1 ? result.items : [...current, ...result.items]));
+      setProducts(uniqueProductsById(result.items));
       setHasMore(result.hasMore && result.items.length > 0);
       setLoadedPage(page);
     }).catch((e: unknown) => {
@@ -113,13 +111,7 @@ export default function CatalogScreen() {
   };
   const normalized = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
   const matchingType = products.filter(product => matchesVariant(product, selectedType, availableTypes));
-  const searchingMoreForType = query.trim() === search && !!selectedType && matchingType.length === 0 && hasMore && page < MAX_AUTO_VARIANT_PAGES && !error;
   const visibleProducts = query.trim() !== search ? [] : selectedType ? matchingType : products;
-  useEffect(() => {
-    if (!typeStep && query.trim() === search && selectedType && !loading && !error && hasMore && loadedPage === page && page < MAX_AUTO_VARIANT_PAGES && matchingType.length === 0) {
-      setPage(current => current + 1);
-    }
-  }, [typeStep, query, search, selectedType, loading, error, hasMore, loadedPage, page, products.length, matchingType.length]);
   const sortedProducts = [...visibleProducts].sort((a, b) => {
     const term = normalized(search);
     const rank = (product: CatalogProduct) => {
@@ -273,10 +265,10 @@ export default function CatalogScreen() {
           </View>
         </View>
       ))}
-      {!typeStep && (loading || searchingMoreForType) && <ActivityIndicator color={colors.primary} />}
-      {!typeStep && !loading && !searchingMoreForType && !!search && !error && visibleProducts.length === 0 && !selectedType && <AppText muted>Nenhum resultado. Tente um nome mais simples.</AppText>}
-      {!typeStep && !loading && !searchingMoreForType && !!selectedType && products.length > 0 && matchingType.length === 0 && <AppText muted>Esse tipo ainda não apareceu nas páginas consultadas. Você pode continuar a busca ou escolher outro tipo.</AppText>}
-      {!typeStep && !loading && !error && hasMore && !searchingMoreForType && loadedPage === page && <Pressable accessibilityRole="button" onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, borderWidth: 1 }]}><AppText style={{ color: colors.primary, textAlign: 'center', fontWeight: '700' }}>Mostrar mais produtos</AppText></Pressable>}
+      {!typeStep && (loading) && <ActivityIndicator color={colors.primary} />}
+      {!typeStep && !loading && !!search && !error && visibleProducts.length === 0 && !selectedType && <AppText muted>Nenhum resultado. Tente um nome mais simples.</AppText>}
+      {!typeStep && !loading && !!selectedType && products.length > 0 && matchingType.length === 0 && <AppText muted>Esse tipo ainda não apareceu nas páginas consultadas. Você pode continuar a busca ou escolher outro tipo.</AppText>}
+      {!typeStep && !loading && !error && !!search && loadedPage === page && (page > 1 || hasMore) && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}><Pressable accessibilityRole="button" accessibilityLabel="Página anterior" disabled={page === 1} onPress={() => setPage(v => Math.max(1, v - 1))} style={[styles.chip, { borderColor: colors.border, opacity: page === 1 ? 0.4 : 1 }]}><AppText>Anterior</AppText></Pressable><AppText variant="caption" muted>Página {page}</AppText><Pressable accessibilityRole="button" accessibilityLabel="Próxima página" disabled={!hasMore} onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, opacity: hasMore ? 1 : 0.4 }]}><AppText>Próxima</AppText></Pressable></View>}
     </Screen>
   );
 }
