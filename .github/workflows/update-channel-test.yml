@@ -1,12 +1,7 @@
 name: Teste real do canal de atualizações
 
 on:
-  push:
-    branches: [feat/usable-catalog-offline-list]
-    paths:
-      - '.github/workflows/update-channel-test.yml'
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: write
