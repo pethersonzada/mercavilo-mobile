@@ -6,7 +6,6 @@ import { AppText } from '../../src/components/AppText';
 import { Screen } from '../../src/components/Screen';
 import { searchProducts, type CatalogProduct } from '../../src/features/catalog/api';
 import { presentProduct, uniqueProductsById } from '../../src/features/catalog/presentation';
-import { matchesVariant } from '../../src/features/catalog/variants';
 import { addShoppingItem, selectShoppingProduct } from '../../src/features/lists/storage';
 
 function friendlyName(name: string): string {
@@ -80,7 +79,7 @@ export default function CatalogScreen() {
     let active = true;
     setLoading(true);
     setError('');
-    searchProducts(search, page).then(result => {
+    searchProducts(search, page, selectedType ?? undefined).then(result => {
       if (!active || latestQuery.current.trim() !== search) return;
       setProducts(uniqueProductsById(result.items));
       setHasMore(result.hasMore && result.items.length > 0);
@@ -93,7 +92,7 @@ export default function CatalogScreen() {
     })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [search, page, refresh, typeStep]);
+  }, [search, page, refresh, typeStep, selectedType]);
   const submit = () => { latestQuery.current = query.trim(); setLoadedPage(0); setProducts([]); setHasMore(false); setError(''); setNotice(''); setBrandFilter(null); setPage(1); setSearch(query.trim()); setChoosingType(false); setRefresh(v => v + 1); };
   const chooseType = (type: string | null) => {
     setSelectedType(type);
@@ -110,8 +109,7 @@ export default function CatalogScreen() {
     setRefresh(v => v + 1);
   };
   const normalized = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-  const matchingType = products.filter(product => matchesVariant(product, selectedType, availableTypes));
-  const visibleProducts = query.trim() !== search ? [] : selectedType ? matchingType : products;
+  const visibleProducts = query.trim() !== search ? [] : products;
   const sortedProducts = [...visibleProducts].sort((a, b) => {
     const term = normalized(search);
     const rank = (product: CatalogProduct) => {
@@ -267,7 +265,7 @@ export default function CatalogScreen() {
       ))}
       {!typeStep && (loading) && <ActivityIndicator color={colors.primary} />}
       {!typeStep && !loading && !!search && !error && visibleProducts.length === 0 && !selectedType && <AppText muted>{page > 1 ? 'Nenhum produto nesta página. Volte à página anterior.' : 'Nenhum resultado. Tente um nome mais simples.'}</AppText>}
-      {!typeStep && !loading && !!selectedType && products.length > 0 && matchingType.length === 0 && <AppText muted>Nenhum produto desse tipo nesta página. {hasMore ? 'Use Próxima para consultar outros resultados' : 'Volte à página anterior ou escolha outro tipo'}.</AppText>}
+      {!typeStep && !loading && !!selectedType && products.length === 0 && !error && <AppText muted>Nenhum produto desse tipo encontrado. Escolha outro tipo ou ajuste a pesquisa.</AppText>}
       {!typeStep && !loading && !error && !!search && loadedPage === page && (page > 1 || hasMore) && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}><Pressable accessibilityRole="button" accessibilityLabel="Página anterior" disabled={page === 1} onPress={() => setPage(v => Math.max(1, v - 1))} style={[styles.chip, { borderColor: colors.border, opacity: page === 1 ? 0.4 : 1 }]}><AppText>Anterior</AppText></Pressable><AppText variant="caption" muted>Página {page}</AppText><Pressable accessibilityRole="button" accessibilityLabel="Próxima página" disabled={!hasMore} onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, opacity: hasMore ? 1 : 0.4 }]}><AppText>Próxima</AppText></Pressable></View>}
     </Screen>
   );
