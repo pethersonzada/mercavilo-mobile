@@ -266,8 +266,8 @@ export default function CatalogScreen() {
         </View>
       ))}
       {!typeStep && (loading) && <ActivityIndicator color={colors.primary} />}
-      {!typeStep && !loading && !!search && !error && visibleProducts.length === 0 && !selectedType && <AppText muted>Nenhum resultado. Tente um nome mais simples.</AppText>}
-      {!typeStep && !loading && !!selectedType && products.length > 0 && matchingType.length === 0 && <AppText muted>Esse tipo ainda não apareceu nas páginas consultadas. Você pode continuar a busca ou escolher outro tipo.</AppText>}
+      {!typeStep && !loading && !!search && !error && visibleProducts.length === 0 && !selectedType && <AppText muted>{page > 1 ? 'Nenhum produto nesta página. Volte à página anterior.' : 'Nenhum resultado. Tente um nome mais simples.'}</AppText>}
+      {!typeStep && !loading && !!selectedType && products.length > 0 && matchingType.length === 0 && <AppText muted>Nenhum produto desse tipo nesta página. {hasMore ? 'Use Próxima para consultar outros resultados' : 'Volte à página anterior ou escolha outro tipo'}.</AppText>}
       {!typeStep && !loading && !error && !!search && loadedPage === page && (page > 1 || hasMore) && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}><Pressable accessibilityRole="button" accessibilityLabel="Página anterior" disabled={page === 1} onPress={() => setPage(v => Math.max(1, v - 1))} style={[styles.chip, { borderColor: colors.border, opacity: page === 1 ? 0.4 : 1 }]}><AppText>Anterior</AppText></Pressable><AppText variant="caption" muted>Página {page}</AppText><Pressable accessibilityRole="button" accessibilityLabel="Próxima página" disabled={!hasMore} onPress={() => setPage(v => v + 1)} style={[styles.chip, { borderColor: colors.border, opacity: hasMore ? 1 : 0.4 }]}><AppText>Próxima</AppText></Pressable></View>}
     </Screen>
   );
