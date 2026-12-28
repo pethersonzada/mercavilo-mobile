@@ -1,0 +1,76 @@
+name: APK offline para instalação
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app.json'
+      - '.github/workflows/apk-offline.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-offline-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compilar-apk-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_API_URL: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - name: Instalar dependências
+        run: npm ci
+      - name: Conferir compatibilidade Expo
+        run: npm run expo:check
+      - name: Gerar projeto Android
+        run: npx expo prebuild --platform android --no-install --non-interactive
+      - name: Aplicar compatibilidade Worklets
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake_file=node_modules/expo-modules-core/android/CMakeLists.txt
+          grep -q 'expo-modules-worklets' "$cmake_file"
+          cat >> "$cmake_file" <<'CMAKE'
+
+          if(TARGET expo-modules-worklets)
+            target_compile_definitions(expo-modules-worklets PRIVATE "WORKLETS_STABLE_API_TARGET=\"0.14.0\"")
+          endif()
+          CMAKE
+      - name: Compilar APK offline
+        working-directory: android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon --max-workers=2
+      - name: Validar bundle incorporado
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -l android/app/build/outputs/apk/release/app-release.apk | grep -q 'assets/index.android.bundle'
+      - name: Preparar APK e soma SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/mercavilo-v0.1.7-offline.apk
+          (cd dist && sha256sum mercavilo-v0.1.7-offline.apk > mercavilo-v0.1.7-offline.apk.sha256)
+      - name: Disponibilizar APK para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: mercavilo-v0.1.7-offline
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
