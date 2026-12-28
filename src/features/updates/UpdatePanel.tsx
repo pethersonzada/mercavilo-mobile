@@ -57,7 +57,6 @@ export function UpdatePanel() {
 
   return (
     <>
-      <AppText variant="subtitle">Atualizações</AppText>
       <AppText variant="caption">Versão instalada: {version ?? 'Desconhecida'}</AppText>
       {!version ? (
         <AppText muted>Não foi possível identificar a versão instalada.</AppText>
