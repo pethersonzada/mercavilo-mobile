@@ -4,9 +4,9 @@ A publicação é acionada por tags vMAJOR.MINOR.PATCH. Antes de publicar, confi
 
 Atualize expo.version em app.json e version em package.json e package-lock.json, incremente android.versionCode a cada versão, valide o CI e crie a tag correspondente. O workflow publica mercavilo.apk e mercavilo.apk.sha256. Não reutilize tags nem códigos de versão. APKs de teste assinados com chave de debug não podem ser atualizados pela chave de distribuição. A instalação inicial da versão oficial deve ser planejada para evitar perda de dados.
 
-O workflow exige uma API HTTPS configurada. A verificação e instalação de atualizações dentro do aplicativo serão implementadas separadamente. Nenhuma release é publicada por pushes comuns na main.
+O workflow aceita `RELEASE_API_URL` vazia para distribuição offline. Quando informada, a URL deve usar HTTPS. O aplicativo já consulta a release estável mais recente no GitHub e instala pelo botão **Baixar e instalar**, verificando o SHA-256 antes de solicitar confirmação ao Android. A atualização preserva os dados locais somente se o APK novo tiver o mesmo identificador de pacote e certificado de assinatura da versão instalada. Nenhuma release é publicada por pushes comuns na main.
 
-A URL padrão de distribuição é `https://mercavilo-api.onrender.com`. A variável `RELEASE_API_URL` pode sobrescrevê-la. O ambiente local continua configurável separadamente.
+Não há URL remota padrão. Configure `RELEASE_API_URL` somente quando houver API HTTPS funcional acessível pelo celular. A versão offline mantém listas locais, mas não oferece catálogo remoto ou sincronização.
 
 ## APK temporário para teste em celular físico
 
@@ -19,3 +19,9 @@ O workflow [APK de teste para celular físico](https://github.com/pethersonzada/
 5. Abra **Início** e **Configurações**, confirme o estado da API e do SQLite, navegue pelas cinco abas e teste a abertura do aplicativo após desconectar a rede. Registre modelo do aparelho, versão do Android, resultado de `GET /health`, capturas ou logs e número da execução na issue #26.
 
 A verificação `/health` ocorre no runner do GitHub, **não no aparelho**. Ela comprova que a URL respondeu naquele momento, não que o celular conseguirá alcançá-la depois. Túnel HTTPS precisa continuar ativo durante o teste. Este APK usa assinatura de desenvolvimento e **não deve ser publicado como release de produção**. A validação física continua pendente até que existam evidências reais de instalação e uso.
+
+## Publicar versão detectável pelo atualizador interno
+
+A versão 0.1.7 só aparecerá dentro do Mercavilo após publicar a tag `v0.1.7` como **GitHub Release estável** com exatamente os arquivos `mercavilo.apk` e `mercavilo.apk.sha256`. Artefatos temporários do Actions não são detectados. A publicação exige CI aprovado, assinatura com keystore de distribuição, verificação de `ANDROID_CERT_SHA256` e token de publicação autenticado como `pethersonzada`. **Compare o certificado do APK 0.1.6 instalado com o novo antes de publicar**, pois o Android recusa atualização por certificado divergente. Não apague o app instalado para contornar esse erro: isso pode apagar listas locais.
+
+O workflow de release executa somente ao receber tag `v*`; nenhum push normal publica automaticamente. Não crie nem mova a tag até confirmar a assinatura, os secrets e o resultado da compilação. Após publicar, abra **Ajustes > Buscar atualizações > Baixar e instalar** no Mercavilo 0.1.6, confirme o instalador do Android e valide a permanência das listas.
