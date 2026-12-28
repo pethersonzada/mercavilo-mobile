@@ -22,7 +22,8 @@ export async function searchProducts(
   page = 1,
   variant?: string,
 ): Promise<CatalogPage> {
-  if (!isApiUrlValid(environment.apiUrl)) throw new Error('Endereço da API não configurado.');
+  if (!isApiUrlValid(environment.apiUrl))
+    throw new Error('Configure EXPO_PUBLIC_API_URL antes de consultar o catálogo.');
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), environment.timeoutMs);
   try {
