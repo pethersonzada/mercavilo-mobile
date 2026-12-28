@@ -1,5 +1,5 @@
 // Expo substitui variáveis EXPO_PUBLIC_ em tempo de compilação.
-const apiUrl = (process.env.EXPO_PUBLIC_API_URL ?? '').trim().replace(/\/+$/, '');
+const apiUrl = (process.env.EXPO_PUBLIC_API_URL ?? 'https://mercavilo-api.onrender.com').trim().replace(/\/+$/, '');
 
 export const environment = {
   apiUrl,
