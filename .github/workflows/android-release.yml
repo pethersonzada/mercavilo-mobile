@@ -81,22 +81,6 @@ jobs:
             conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&branch=main&event=push" --jq '.workflow_runs[0].conclusion')
             test "$conclusion" = success || { echo "::error::CI não aprovada: $workflow"; exit 1; }
           done
-      - name: Conferir versionCode das releases oficiais existentes
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
-          tmp=$(mktemp -d)
-          trap 'rm -rf "$tmp"' EXIT
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | select(any(.assets[]; .name == "mercavilo.apk")) | .tag_name' > "$tmp/tags"
-          while IFS= read -r tag; do
-            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern mercavilo.apk --dir "$tmp" --clobber
-            badging=$("$aapt" dump badging "$tmp/mercavilo.apk")
-            previous=$(sed -n "s/^package: name='br.com.mercavilo.mobile' versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging")
-            [[ "$previous" =~ ^[1-9][0-9]{0,9}$ ]] && (( 10#$RELEASE_CODE > 10#$previous )) || { echo "::error::VersionCode deve superar o APK de $tag"; exit 1; }
-            rm "$tmp/mercavilo.apk"
-          done < "$tmp/tags"
       - run: npm ci
       - run: npm run expo:check
       - run: npm run lint && npm run typecheck && npm test
@@ -117,6 +101,22 @@ jobs:
       - name: Compilar APK universal
         working-directory: android
         run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon --max-workers=2
+      - name: Conferir versionCode das releases oficiais existentes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | select(any(.assets[]; .name == "mercavilo.apk")) | .tag_name' > "$tmp/tags"
+          while IFS= read -r tag; do
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern mercavilo.apk --dir "$tmp" --clobber
+            badging=$("$aapt" dump badging "$tmp/mercavilo.apk")
+            previous=$(sed -n "s/^package: name='br.com.mercavilo.mobile' versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging")
+            [[ "$previous" =~ ^[1-9][0-9]{0,9}$ ]] && (( 10#$RELEASE_CODE > 10#$previous )) || { echo "::error::VersionCode deve superar o APK de $tag"; exit 1; }
+            rm "$tmp/mercavilo.apk"
+          done < "$tmp/tags"
       - name: Assinar e verificar APK
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
