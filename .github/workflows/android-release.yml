@@ -101,4 +101,12 @@ jobs:
           fi
           cd release
           sha256sum -c mercavilo.apk.sha256
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release já existe."
+            exit 1
+          fi
           gh release create "$GITHUB_REF_NAME" mercavilo.apk mercavilo.apk.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+          mkdir -p "$RUNNER_TEMP/publicado"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern mercavilo.apk --pattern mercavilo.apk.sha256 --dir "$RUNNER_TEMP/publicado"
+          cmp mercavilo.apk "$RUNNER_TEMP/publicado/mercavilo.apk"
+          (cd "$RUNNER_TEMP/publicado" && sha256sum -c mercavilo.apk.sha256)
