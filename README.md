@@ -113,3 +113,18 @@ O workflow [APK offline para instalação](https://github.com/pethersonzada/merc
 O APK é compilado com `EXPO_PUBLIC_API_URL` vazia. Isso evita apontar o celular para `10.0.2.2` (endereço exclusivo do emulador) ou para a API antiga do Render. **O catálogo remoto e a sincronização dependem de uma futura compilação com endereço real da API.** Esta versão serve para validar as telas, listas e persistência offline. A instalação usa assinatura de teste do projeto; se o Android rejeitar atualização por assinatura diferente, preserve os dados necessários antes de desinstalar a versão anterior. A instalação em aparelho físico ainda precisa de homologação.
 
 O workflow é acionado automaticamente quando `app.json` ou o próprio workflow muda na `main`, e pode ser executado manualmente. Ele apenas disponibiliza um artefato temporário: não cria GitHub Release, não faz deploy e não executa commits automáticos.
+
+
+## Publicação Android e distribuição de testes
+
+**Release oficial:** [Android Release](https://github.com/pethersonzada/mercavilo-mobile/actions/workflows/android-release.yml), disparado por uma **tag** `vX.Y.Z`. Criar a tag é uma ação de publicação: não criar tags apenas para testar a CI. O workflow exige que `app.json` e `package.json` tenham a mesma versão da tag e que `expo.android.versionCode` seja inteiro positivo.
+
+**Antes da tag:** revisar código na `main`, executar `npm ci`, `npm run expo:check`, `npm run lint`, `npm run typecheck` e `npm test`; conferir URL HTTPS em `RELEASE_API_URL` e a progressão do `versionCode` em relação ao último APK publicado. Confirmar segredos `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`, variável `ANDROID_CERT_SHA256` e `MERCAVILO_RELEASE_TOKEN` pertencente a `pethersonzada`.
+
+**Executar:** após aprovação, criar e enviar uma tag inédita `vX.Y.Z` apontando para o commit aprovado. A CI compila o APK universal, assina, valida o fingerprint, verifica o bundle JavaScript, gera SHA-256 e cria [GitHub Release](https://github.com/pethersonzada/mercavilo-mobile/releases). Conferir artefatos e checksum publicados, instalar no aparelho e validar persistência offline e sincronização quando a API estiver disponível. **A verificação histórica do versionCode deve ser feita pelo responsável antes da tag:** o workflow atual não a impõe contra todas as releases anteriores.
+
+**APK offline de teste:** [APK offline](https://github.com/pethersonzada/mercavilo-mobile/actions/workflows/apk-offline.yml) produz artefato temporário, não uma release. Ele pode usar assinatura diferente; não tratar como atualização compatível da instalação oficial.
+
+**Falha/recuperação:** não reutilizar tags publicadas, não substituir certificados nem reescrever histórico. Se a tag existir e a release falhar, diagnosticar os logs e o estado remoto antes de qualquer reexecução. Corrigir por PR e publicar uma versão nova quando necessário. Não há rollback automático em aparelhos.
+
+**Política comum:** PRs para mudanças de workflow, secrets nunca nos logs, commits sem bots, autoria e committer conferidos como `pethersonzada`, e nenhuma publicação como efeito colateral de testes.
