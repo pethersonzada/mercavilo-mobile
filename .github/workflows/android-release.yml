@@ -1,12 +1,35 @@
 name: Publicar Android (Release)
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Digite PUBLICAR para confirmar uma release pública'
+        required: true
+        type: string
+      channel:
+        description: 'Canal da release'
+        type: choice
+        required: true
+        default: experimental
+        options: [experimental, stable]
+      version_name:
+        description: 'Versão do canal (ex.: 0.1.7-beta.1 ou 0.1.7)'
+        required: true
+        type: string
+      version_code:
+        description: 'VersionCode crescente'
+        required: true
+        type: string
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: android-release-${{ github.ref }}
+  group: android-release
   cancel-in-progress: false
+env:
+  RELEASE_VERSION: ${{ inputs.version_name }}
+  RELEASE_CODE: ${{ inputs.version_code }}
+  RELEASE_CHANNEL: ${{ inputs.channel }}
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,6 +39,22 @@ jobs:
       EXPO_NO_TELEMETRY: '1'
       EXPO_PUBLIC_API_URL: ${{ vars.RELEASE_API_URL || '' }}
     steps:
+      - name: Validar confirmação, origem e canal
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRMATION" = PUBLICAR
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_ACTOR" = pethersonzada
+          test "$TRIGGERING_ACTOR" = pethersonzada
+          case "$RELEASE_CHANNEL" in
+            stable) [[ "$RELEASE_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ;;
+            experimental) [[ "$RELEASE_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-beta\.(0|[1-9][0-9]*)$ ]] ;;
+            *) exit 1 ;;
+          esac
+          [[ "$RELEASE_CODE" =~ ^[1-9][0-9]{0,9}$ ]] && (( 10#$RELEASE_CODE <= 2100000000 ))
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -30,7 +69,34 @@ jobs:
       - uses: android-actions/setup-android@v4
       - name: Validar versão e configuração
         run: |
-          node -e 'const a=require("./app.json").expo; const p=require("./package.json"); if (!/^v[0-9]+\.[0-9]+\.[0-9]+$/.test(process.env.GITHUB_REF_NAME)||process.env.GITHUB_REF_NAME!=="v"+a.version||p.version!==a.version||!Number.isSafeInteger(a.android.versionCode)||a.android.versionCode<1) throw Error("Versão inválida"); if(process.env.EXPO_PUBLIC_API_URL){ const u=new URL(process.env.EXPO_PUBLIC_API_URL); if(u.protocol!=="https:") throw Error("API HTTPS obrigatória") }'
+          node -e 'const a=require("./app.json").expo; const p=require("./package.json"); if(process.env.RELEASE_VERSION!==a.version||p.version!==a.version||String(a.android.versionCode)!==process.env.RELEASE_CODE||!Number.isSafeInteger(a.android.versionCode)||a.android.versionCode<1) throw Error("Versão e versionCode precisam coincidir com o commit aprovado"); if(process.env.EXPO_PUBLIC_API_URL){ const u=new URL(process.env.EXPO_PUBLIC_API_URL); if(u.protocol!=="https:") throw Error("API HTTPS obrigatória") }'
+          existing=$(git ls-remote --tags origin "refs/tags/v$RELEASE_VERSION")
+          test -z "$existing"
+      - name: Exigir CI aprovada no commit selecionado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for workflow in ci.yml android-native.yml; do
+            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&branch=main&event=push" --jq '.workflow_runs[0].conclusion')
+            test "$conclusion" = success || { echo "::error::CI não aprovada: $workflow"; exit 1; }
+          done
+      - name: Conferir versionCode das releases oficiais existentes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | select(any(.assets[]; .name == "mercavilo.apk")) | .tag_name' > "$tmp/tags"
+          while IFS= read -r tag; do
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern mercavilo.apk --dir "$tmp" --clobber
+            badging=$("$aapt" dump badging "$tmp/mercavilo.apk")
+            previous=$(sed -n "s/^package: name='br.com.mercavilo.mobile' versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging")
+            [[ "$previous" =~ ^[1-9][0-9]{0,9}$ ]] && (( 10#$RELEASE_CODE > 10#$previous )) || { echo "::error::VersionCode deve superar o APK de $tag"; exit 1; }
+            rm "$tmp/mercavilo.apk"
+          done < "$tmp/tags"
       - run: npm ci
       - run: npm run expo:check
       - run: npm run lint && npm run typecheck && npm test
@@ -71,6 +137,9 @@ jobs:
           "$signer" sign --ks "$ks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out release/mercavilo.apk android/app/build/outputs/apk/release/app-release.apk
           actual=$("$signer" verify --verbose --print-certs release/mercavilo.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
           test "${actual,,}" = "${CERT_SHA256,,}"
+          aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          badging=$("$aapt" dump badging release/mercavilo.apk)
+          grep -F "package: name='br.com.mercavilo.mobile' versionCode='$RELEASE_CODE' versionName='$RELEASE_VERSION'" <<< "$badging"
           unzip -l release/mercavilo.apk | grep 'assets/index.android.bundle'
           (cd release && sha256sum mercavilo.apk > mercavilo.apk.sha256)
       - uses: actions/upload-artifact@v4
@@ -82,7 +151,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -101,12 +170,16 @@ jobs:
           fi
           cd release
           sha256sum -c mercavilo.apk.sha256
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if gh release view "v$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "::error::Release já existe."
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" mercavilo.apk mercavilo.apk.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+          existing=$(git ls-remote --tags "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/v$RELEASE_VERSION")
+          test -z "$existing" || { echo "::error::Tag já existe."; exit 1; }
+          flags=()
+          if [ "$RELEASE_CHANNEL" = experimental ]; then flags+=(--prerelease --latest=false); fi
+          gh release create "v$RELEASE_VERSION" mercavilo.apk mercavilo.apk.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --generate-notes "${flags[@]}"
           mkdir -p "$RUNNER_TEMP/publicado"
-          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern mercavilo.apk --pattern mercavilo.apk.sha256 --dir "$RUNNER_TEMP/publicado"
+          gh release download "v$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --pattern mercavilo.apk --pattern mercavilo.apk.sha256 --dir "$RUNNER_TEMP/publicado"
           cmp mercavilo.apk "$RUNNER_TEMP/publicado/mercavilo.apk"
           (cd "$RUNNER_TEMP/publicado" && sha256sum -c mercavilo.apk.sha256)
