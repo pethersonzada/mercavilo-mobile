@@ -26,15 +26,19 @@ def nodes() -> list[dict[str, str]]:
 def matches(node: dict[str, str], expected: str) -> bool:
     return any(expected in node.get(key, "") for key in ("text", "content-desc"))
 
-def wait_for(expected: str, limit: int = 90) -> list[dict[str, str]]:
+def wait_for(expected: str, limit: int = 90, scroll: bool = False) -> list[dict[str, str]]:
     deadline = time.monotonic() + limit
     last: list[dict[str, str]] = []
+    swipes = 0
     while time.monotonic() < deadline:
         try:
             last = nodes()
             if any(matches(node, expected) for node in last):
                 print(f"CONFIRMADO: {expected}", flush=True)
                 return last
+            if scroll and swipes < 6:
+                scroll_down()
+                swipes += 1
         except (subprocess.SubprocessError, ElementTree.ParseError) as error:
             print(f"Janela ainda indisponível: {error}", flush=True)
         time.sleep(3)
@@ -63,16 +67,19 @@ def tap_tab(label: str, test_id: str) -> None:
     adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
     print(f"ABRIU ABA: {label}", flush=True)
 
+def scroll_down() -> None:
+    sizes = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
+    assert sizes, "Resolução Android indisponível"
+    width, height = map(int, sizes[-1])
+    x = str(width // 2)
+    adb("shell", "input", "swipe", x, str(height * 3 // 4), x, str(height // 3), "450")
+
 def tap_button(label: str) -> None:
     selected = next((n for n in nodes() if n.get("text") == label or label in n.get("content-desc", "")), None)
     if selected is None:
         # Usar a resolução real do emulador, inclusive quando o botão fica abaixo da dobra.
-        sizes = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
-        assert sizes, "Resolução Android indisponível"
-        width, height = map(int, sizes[-1])
-        x = str(width // 2)
         for _ in range(6):
-            adb("shell", "input", "swipe", x, str(height * 3 // 4), x, str(height // 3), "450")
+            scroll_down()
             time.sleep(1)
             selected = next(
                 (n for n in nodes() if n.get("text") == label or label in n.get("content-desc", "")),
@@ -101,8 +108,8 @@ def main() -> None:
     tap_tab("Ajustes", "tab-configuracoes")
     wait_for("Personalize sua experiência no Mercavilo.", limit=30)
     tap_button("Diagnóstico e conectividade")
-    wait_for("Banco no aparelho: Disponível", limit=100)
-    wait_for("Backend: Disponível", limit=60)
+    wait_for("Banco no aparelho: Disponível", limit=100, scroll=True)
+    wait_for("Backend: Disponível", limit=60, scroll=True)
     screenshot("infraestrutura")
     tap_tab("Início", "tab-inicio")
     wait_for("Olá, vamos às compras?", limit=30)
@@ -131,8 +138,8 @@ def main() -> None:
     tap_tab("Ajustes", "tab-configuracoes")
     wait_for("Personalize sua experiência no Mercavilo.", limit=30)
     tap_button("Verificar novamente")
-    wait_for("Backend: Indisponível", limit=45)
-    wait_for("Banco no aparelho: Disponível", limit=30)
+    wait_for("Backend: Indisponível", limit=45, scroll=True)
+    wait_for("Banco no aparelho: Disponível", limit=30, scroll=True)
     screenshot("api-desligada")
     for label, test_id, expected in (
         ("Listas", "tab-listas", "Minha lista"),
