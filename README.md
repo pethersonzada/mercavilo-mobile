@@ -114,7 +114,6 @@ O APK é compilado com `EXPO_PUBLIC_API_URL` vazia. Isso evita apontar o celular
 
 O workflow é acionado automaticamente quando `app.json` ou o próprio workflow muda na `main`, e pode ser executado manualmente. Ele apenas disponibiliza um artefato temporário: não cria GitHub Release, não faz deploy e não executa commits automáticos.
 
-
 ## Publicação Android e distribuição de testes
 
 **Release oficial:** [Android Release](https://github.com/pethersonzada/mercavilo-mobile/actions/workflows/android-release.yml), disparado por uma **tag** `vX.Y.Z`. Criar a tag é uma ação de publicação: não criar tags apenas para testar a CI. O workflow exige que `app.json` e `package.json` tenham a mesma versão da tag e que `expo.android.versionCode` seja inteiro positivo.
