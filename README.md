@@ -113,3 +113,17 @@ O workflow [APK offline para instalação](https://github.com/pethersonzada/merc
 O APK é compilado com `EXPO_PUBLIC_API_URL` vazia. Isso evita apontar o celular para `10.0.2.2` (endereço exclusivo do emulador) ou para a API antiga do Render. **O catálogo remoto e a sincronização dependem de uma futura compilação com endereço real da API.** Esta versão serve para validar as telas, listas e persistência offline. A instalação usa assinatura de teste do projeto; se o Android rejeitar atualização por assinatura diferente, preserve os dados necessários antes de desinstalar a versão anterior. A instalação em aparelho físico ainda precisa de homologação.
 
 O workflow é acionado automaticamente quando `app.json` ou o próprio workflow muda na `main`, e pode ser executado manualmente. Ele apenas disponibiliza um artefato temporário: não cria GitHub Release, não faz deploy e não executa commits automáticos.
+
+## Publicação Android e distribuição de testes
+
+**Release oficial:** [Android Release](https://github.com/pethersonzada/mercavilo-mobile/actions/workflows/android-release.yml), acionado manualmente pela aba Actions. Selecione a branch `main`, informe `PUBLICAR`, escolha `experimental` ou `stable` e informe `version_name` e `version_code`. O canal padrão é experimental.
+
+**Antes de executar:** aprove o commit na main, configure a versão e o código em `app.json` e a mesma versão em `package.json` e `package-lock.json`. O canal experimental usa `X.Y.Z-beta.N`; o estável usa `X.Y.Z`. O código deve superar todos os APKs oficiais já publicados. Confirme a URL HTTPS em `RELEASE_API_URL`, os segredos de assinatura, a variável `ANDROID_CERT_SHA256` e `MERCAVILO_RELEASE_TOKEN` pertencente a `pethersonzada`.
+
+**Executar:** o workflow exige a confirmação, a identidade do proprietário e a CI nativa e geral aprovada no mesmo commit; verifica os parâmetros, o versionCode histórico, a assinatura, o pacote e o checksum do APK antes de publicar uma tag inédita. A versão experimental é uma pré-release pública e não é oferecida aos usuários do atualizador estável. O canal estável mantém o mecanismo de atualização pelo app. Não criar tags manualmente para disparar publicação.
+
+**APK offline de teste:** [APK offline](https://github.com/pethersonzada/mercavilo-mobile/actions/workflows/apk-offline.yml) produz artefato temporário, não uma release. Ele pode usar assinatura diferente; não tratar como atualização compatível da instalação oficial.
+
+**Falha/recuperação:** não reutilizar tags publicadas, não substituir certificados nem reescrever histórico. Se a publicação falhar, diagnosticar os logs e o estado remoto antes de qualquer reexecução. Se já existir tag, o workflow recusa reutilizá-la. Corrigir por PR e publicar uma versão nova quando necessário. Não há rollback automático em aparelhos.
+
+**Política comum:** PRs para mudanças de workflow, secrets nunca nos logs, commits sem bots, autoria e committer conferidos como `pethersonzada`, e nenhuma publicação como efeito colateral de testes.

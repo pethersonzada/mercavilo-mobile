@@ -4,8 +4,12 @@ const releaseBase = 'https://github.com/' + repository + '/releases/download/';
 export type Release = { version: string; apkUrl: string };
 
 function parseVersion(value: string): number[] {
-  if (!/^v?\d+\.\d+\.\d+$/.test(value)) throw new Error('Versão inválida.');
-  const parts = value.replace(/^v/, '').split('.').map(Number);
+  const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?$/.exec(value);
+  if (!match) throw new Error('Versão inválida.');
+  const parts = match.slice(1, 4).map(Number);
+  const beta = match[4] === undefined ? null : Number(match[4]);
+  if (beta !== null && !Number.isSafeInteger(beta)) throw new Error('Versão inválida.');
+  parts.push(beta === null ? 1 : 0, beta ?? 0);
   if (!parts.every(Number.isSafeInteger)) throw new Error('Versão inválida.');
   return parts;
 }
@@ -13,7 +17,7 @@ function parseVersion(value: string): number[] {
 export function isNewerVersion(candidate: string, installed: string): boolean {
   const a = parseVersion(candidate);
   const b = parseVersion(installed);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 5; i++) {
     const candidatePart = a[i] ?? 0;
     const installedPart = b[i] ?? 0;
     if (candidatePart !== installedPart) return candidatePart > installedPart;

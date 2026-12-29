@@ -14,6 +14,12 @@ describe('canal de atualizações', () => {
     expect(isNewerVersion('v1.2.3', '1.2.3')).toBe(false);
   });
 
+  it('oferece a versão estável aos usuários da beta sem expor betas pelo atualizador', () => {
+    expect(isNewerVersion('0.2.0', '0.2.0-beta.4')).toBe(true);
+    expect(isNewerVersion('0.2.0-beta.10', '0.2.0-beta.9')).toBe(true);
+    expect(isNewerVersion('0.2.0-beta.4', '0.2.0')).toBe(false);
+  });
+
   it('rejeita versões inválidas', () => {
     expect(() => isNewerVersion('v1.0.0-beta', '0.1.0')).toThrow();
     expect(() => isNewerVersion('1.0', '0.1.0')).toThrow();
