@@ -66,9 +66,13 @@ def tap_tab(label: str, test_id: str) -> None:
 def tap_button(label: str) -> None:
     selected = next((n for n in nodes() if n.get("text") == label or label in n.get("content-desc", "")), None)
     if selected is None:
-        # O botão pode estar abaixo da área visível em telas pequenas.
-        for _ in range(4):
-            adb("shell", "input", "swipe", "500", "1500", "500", "450", "400")
+        # Usar a resolução real do emulador, inclusive quando o botão fica abaixo da dobra.
+        sizes = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
+        assert sizes, "Resolução Android indisponível"
+        width, height = map(int, sizes[-1])
+        x = str(width // 2)
+        for _ in range(6):
+            adb("shell", "input", "swipe", x, str(height * 3 // 4), x, str(height // 3), "450")
             time.sleep(1)
             selected = next(
                 (n for n in nodes() if n.get("text") == label or label in n.get("content-desc", "")),
@@ -93,9 +97,9 @@ def main() -> None:
     wait_for("Olá, vamos às compras?", limit=120)
     screenshot("inicio")
     # O painel de infraestrutura pode ficar fora da área visível na tela inicial.
-    # Em Configurações ele aparece no topo, sem depender de rolagem.
+    # Aguarde a tela de Ajustes e procure o painel mesmo abaixo da área visível.
     tap_tab("Ajustes", "tab-configuracoes")
-    wait_for("Ajustes", limit=30)
+    wait_for("Personalize sua experiência no Mercavilo.", limit=30)
     tap_button("Diagnóstico e conectividade")
     wait_for("Banco no aparelho: Disponível", limit=100)
     wait_for("Backend: Disponível", limit=60)
@@ -125,7 +129,7 @@ def main() -> None:
         raise AssertionError("NestJS ainda responde após desligamento")
 
     tap_tab("Ajustes", "tab-configuracoes")
-    wait_for("Ajustes", limit=30)
+    wait_for("Personalize sua experiência no Mercavilo.", limit=30)
     tap_button("Verificar novamente")
     wait_for("Backend: Indisponível", limit=45)
     wait_for("Banco no aparelho: Disponível", limit=30)
