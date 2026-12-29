@@ -74,6 +74,7 @@ export default function SettingsScreen() {
       <AppText variant="subtitle">Sobre o aplicativo</AppText>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel="Diagnóstico e conectividade"
         accessibilityState={{ expanded: diagnostics }}
         onPress={() => setDiagnostics((value) => !value)}
         style={{
