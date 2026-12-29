@@ -51,7 +51,7 @@ def tap_tab(label: str, test_id: str) -> None:
     selected = next((n for n in candidates if test_id in n.get("resource-id", "")), None)
     if selected is None:
         selected = next(
-            (n for n in candidates if n.get("text") == label or n.get("content-desc") == label),
+            (n for n in candidates if n.get("text") == label or label in n.get("content-desc", "")),
             None,
         )
     if selected is None:
@@ -64,14 +64,14 @@ def tap_tab(label: str, test_id: str) -> None:
     print(f"ABRIU ABA: {label}", flush=True)
 
 def tap_button(label: str) -> None:
-    selected = next((n for n in nodes() if n.get("text") == label or n.get("content-desc") == label), None)
+    selected = next((n for n in nodes() if n.get("text") == label or label in n.get("content-desc", "")), None)
     if selected is None:
         # O botão pode estar abaixo da área visível em telas pequenas.
         for _ in range(4):
             adb("shell", "input", "swipe", "500", "1500", "500", "450", "400")
             time.sleep(1)
             selected = next(
-                (n for n in nodes() if n.get("text") == label or n.get("content-desc") == label),
+                (n for n in nodes() if n.get("text") == label or label in n.get("content-desc", "")),
                 None,
             )
             if selected is not None:
