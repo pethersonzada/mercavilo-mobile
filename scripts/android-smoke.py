@@ -136,7 +136,11 @@ def main() -> None:
         raise AssertionError("NestJS ainda responde após desligamento")
 
     tap_tab("Ajustes", "tab-configuracoes")
-    wait_for("Personalize sua experiência no Mercavilo.", limit=30)
+    # A aba pode preservar a tela de diagnóstico ao retornar.
+    current = nodes()
+    if any(matches(n, "Personalize sua experiência no Mercavilo.") for n in current):
+        tap_button("Diagnóstico e conectividade")
+    wait_for("Verificar novamente", limit=30, scroll=True)
     tap_button("Verificar novamente")
     wait_for("Backend: Indisponível", limit=45, scroll=True)
     wait_for("Banco no aparelho: Disponível", limit=30, scroll=True)
