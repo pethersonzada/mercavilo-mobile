@@ -8,14 +8,12 @@ Use `MERCAVILO_<FINALIDADE>` em GitHub Actions, maiúsculas e sublinhados. Segre
 
 ## Migração aditiva
 
-| Referência legada | Referência canônica |
-| --- | --- |
-| `secrets.ANDROID_KEYSTORE_BASE64` | `secrets.MERCAVILO_ANDROID_KEYSTORE_BASE64` |
-| `secrets.ANDROID_KEYSTORE_PASSWORD` | `secrets.MERCAVILO_ANDROID_KEYSTORE_PASSWORD` |
-| `secrets.ANDROID_KEY_ALIAS` | `secrets.MERCAVILO_ANDROID_KEY_ALIAS` |
-| `secrets.ANDROID_KEY_PASSWORD` | `secrets.MERCAVILO_ANDROID_KEY_PASSWORD` |
-| `vars.ANDROID_CERT_SHA256` | `vars.MERCAVILO_ANDROID_CERT_SHA256` |
-| `vars.RELEASE_API_URL` | `vars.MERCAVILO_RELEASE_API_URL` |
+- `secrets.ANDROID_KEYSTORE_BASE64` → `secrets.MERCAVILO_ANDROID_KEYSTORE_BASE64`
+- `secrets.ANDROID_KEYSTORE_PASSWORD` → `secrets.MERCAVILO_ANDROID_KEYSTORE_PASSWORD`
+- `secrets.ANDROID_KEY_ALIAS` → `secrets.MERCAVILO_ANDROID_KEY_ALIAS`
+- `secrets.ANDROID_KEY_PASSWORD` → `secrets.MERCAVILO_ANDROID_KEY_PASSWORD`
+- `vars.ANDROID_CERT_SHA256` → `vars.MERCAVILO_ANDROID_CERT_SHA256`
+- `vars.RELEASE_API_URL` → `vars.MERCAVILO_RELEASE_API_URL`
 
 Durante a transição, o workflow seleciona a referência canônica não vazia e usa a legada como fallback. Cadastre os novos nomes no mesmo escopo da origem (repositório ou environment protegido); não mova secrets para um escopo mais amplo. Não remova nem revogue o nome antigo enquanto não houver backup testado e validação do fluxo novo. Nenhuma mudança no material criptográfico é necessária para renomear.
 
