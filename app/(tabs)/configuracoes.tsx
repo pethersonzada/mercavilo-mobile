@@ -6,6 +6,7 @@ import { InfrastructureStatus } from '../../src/components/InfrastructureStatus'
 import { PrimaryButton } from '../../src/components/PrimaryButton';
 import { Screen } from '../../src/components/Screen';
 import { useInfrastructureStatus } from '../../src/features/connectivity/useInfrastructureStatus';
+import { BackupPanel } from '../../src/features/lists/backup/BackupPanel';
 import { UpdatePanel } from '../../src/features/updates/UpdatePanel';
 
 export default function SettingsScreen() {
@@ -58,6 +59,18 @@ export default function SettingsScreen() {
         <AppText muted variant="caption">
           A opção Sistema acompanha as configurações do Android.
         </AppText>
+      </View>
+      <AppText variant="subtitle">Backup de listas</AppText>
+      <View
+        style={{
+          backgroundColor: colors.surface,
+          borderRadius: 18,
+          borderWidth: 1,
+          borderColor: colors.border,
+          padding: 16,
+        }}
+      >
+        <BackupPanel />
       </View>
       <AppText variant="subtitle">Atualizações</AppText>
       <View
