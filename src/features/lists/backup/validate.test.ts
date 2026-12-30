@@ -42,3 +42,24 @@ test('rejeita IDs duplicados', () => {
 test('rejeita backup sem lista padrão', () => {
   expect(() => parseShoppingBackup({ ...valid, lists: [] })).toThrow('Lista padrão');
 });
+
+test('rejeita registros nulos e campos com tipos incorretos', () => {
+  expect(() => parseShoppingBackup({ ...valid, lists: [null] })).toThrow('Lista inválida');
+  expect(() => parseShoppingBackup({ ...valid, items: [null] })).toThrow('Item inválido');
+  expect(() =>
+    parseShoppingBackup({ ...valid, lists: [{ ...valid.lists[0], name: 123 }] }),
+  ).toThrow('Lista inválida');
+  expect(() =>
+    parseShoppingBackup({ ...valid, items: [{ ...valid.items[0], unit: false }] }),
+  ).toThrow('Item inválido');
+});
+
+test('descarta propriedades desconhecidas em todos os níveis', () => {
+  const backup = {
+    ...valid,
+    token: 'segredo',
+    lists: [{ ...valid.lists[0], token: 'segredo' }],
+    items: [{ ...valid.items[0], token: 'segredo' }],
+  };
+  expect(parseShoppingBackup(backup)).toEqual(valid);
+});
