@@ -1,4 +1,4 @@
-name: Publicar Android (Release)
+name: Publicar Android
 on:
   workflow_dispatch:
     inputs:
@@ -18,6 +18,10 @@ on:
         type: string
       version_code:
         description: 'VersionCode crescente'
+        required: true
+        type: string
+      approved_sha:
+        description: 'SHA completo do commit aprovado da main'
         required: true
         type: string
 permissions:
@@ -42,9 +46,11 @@ jobs:
       - name: Validar confirmação, origem e canal
         env:
           CONFIRMATION: ${{ inputs.confirmation }}
+          APPROVED_SHA: ${{ inputs.approved_sha }}
           TRIGGERING_ACTOR: ${{ github.triggering_actor }}
         run: |
           set -euo pipefail
+          [[ "$APPROVED_SHA" =~ ^[[:xdigit:]]{40}$ && "$APPROVED_SHA" = "$GITHUB_SHA" ]]
           test "$CONFIRMATION" = PUBLICAR
           test "$GITHUB_REF" = refs/heads/main
           test "$GITHUB_ACTOR" = pethersonzada
