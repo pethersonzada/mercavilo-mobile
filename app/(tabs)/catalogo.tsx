@@ -97,16 +97,17 @@ export default function CatalogScreen() {
     }, [search]),
   );
   useEffect(() => {
-    if (!search.trim() || typeStep) {
+    if (!search.trim() || typeStep || query.trim() !== search) {
       setProducts([]);
       setHasMore(false);
       setLoading(false);
       return;
     }
     let active = true;
+    const controller = new AbortController();
     setLoading(true);
     setError('');
-    searchProducts(search, page, selectedType ?? undefined)
+    searchProducts(search, page, selectedType ?? undefined, controller.signal)
       .then((result) => {
         if (!active || latestQuery.current.trim() !== search) return;
         setProducts(uniqueProductsById(result.items));
@@ -124,8 +125,9 @@ export default function CatalogScreen() {
       });
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [search, page, refresh, typeStep, selectedType]);
+  }, [search, query, page, refresh, typeStep, selectedType]);
   const submit = () => {
     latestQuery.current = query.trim();
     setLoadedPage(0);
@@ -149,6 +151,7 @@ export default function CatalogScreen() {
     setSearch(next);
     setProducts([]);
     setLoadedPage(0);
+    setHasMore(false);
     setPage(1);
     setChoosingType(false);
     setRefresh((v) => v + 1);
@@ -338,6 +341,11 @@ export default function CatalogScreen() {
                   setProducts([]);
                   setNotice('');
                   setSearch(term);
+                  setSelectedType(null);
+                  setChoosingType(true);
+                  setBrandFilter(null);
+                  setLoadedPage(0);
+                  setHasMore(false);
                   setPage(1);
                 }}
                 style={[
@@ -559,7 +567,10 @@ export default function CatalogScreen() {
               accessibilityRole="button"
               accessibilityLabel="Página anterior"
               disabled={page === 1}
-              onPress={() => setPage((v) => Math.max(1, v - 1))}
+              onPress={() => {
+                setBrandFilter(null);
+                setPage((v) => Math.max(1, v - 1));
+              }}
               style={[styles.chip, { borderColor: colors.border, opacity: page === 1 ? 0.4 : 1 }]}
             >
               <AppText>Anterior</AppText>
@@ -571,7 +582,10 @@ export default function CatalogScreen() {
               accessibilityRole="button"
               accessibilityLabel="Próxima página"
               disabled={!hasMore}
-              onPress={() => setPage((v) => v + 1)}
+              onPress={() => {
+                setBrandFilter(null);
+                setPage((v) => v + 1);
+              }}
               style={[styles.chip, { borderColor: colors.border, opacity: hasMore ? 1 : 0.4 }]}
             >
               <AppText>Próxima</AppText>
