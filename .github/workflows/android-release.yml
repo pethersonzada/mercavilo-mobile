@@ -69,7 +69,7 @@ jobs:
       - uses: android-actions/setup-android@v4
       - name: Validar versão e configuração
         run: |
-          node -e 'const a=require("./app.json").expo; const p=require("./package.json"); if(process.env.RELEASE_VERSION!==a.version||p.version!==a.version||String(a.android.versionCode)!==process.env.RELEASE_CODE||!Number.isSafeInteger(a.android.versionCode)||a.android.versionCode<1) throw Error("Versão e versionCode precisam coincidir com o commit aprovado"); if(process.env.EXPO_PUBLIC_API_URL){ const u=new URL(process.env.EXPO_PUBLIC_API_URL); if(u.protocol!=="https:") throw Error("API HTTPS obrigatória") }'
+          node -e 'const a=require("./app.json").expo; const p=require("./package.json"); if(process.env.RELEASE_VERSION!==a.version||p.version!==a.version||String(a.android.versionCode)!==process.env.RELEASE_CODE||!Number.isSafeInteger(a.android.versionCode)||a.android.versionCode<1) throw Error("Versão e versionCode precisam coincidir com o commit aprovado"); const u=new URL(process.env.EXPO_PUBLIC_API_URL); if(u.protocol!=="https:"||u.username||u.password) throw Error("API HTTPS obrigatória")'
           existing=$(git ls-remote --tags origin "refs/tags/v$RELEASE_VERSION")
           test -z "$existing"
       - name: Exigir CI aprovada no commit selecionado
@@ -134,7 +134,7 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ks"
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           mkdir -p release
-          "$signer" sign --ks "$ks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out release/mercavilo.apk android/app/build/outputs/apk/release/app-release.apk
+          bash scripts/assinar-android.sh "$ks" android/app/build/outputs/apk/release/app-release.apk release/mercavilo.apk
           actual=$("$signer" verify --verbose --print-certs release/mercavilo.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
           test "${actual,,}" = "${CERT_SHA256,,}"
           aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
@@ -142,30 +142,65 @@ jobs:
           grep -F "package: name='br.com.mercavilo.mobile' versionCode='$RELEASE_CODE' versionName='$RELEASE_VERSION'" <<< "$badging"
           unzip -l release/mercavilo.apk | grep 'assets/index.android.bundle'
           (cd release && sha256sum mercavilo.apk > mercavilo.apk.sha256)
-      - name: Exigir continuidade da assinatura da versão instalada
+      - name: Conferir certificado publicado e SHA-256 da versão original
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
         run: |
           set -euo pipefail
-          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           tmp=$(mktemp -d)
           trap 'rm -rf "$tmp"' EXIT
           gh release download v0.1.6 --repo "$GITHUB_REPOSITORY" --pattern mercavilo.apk --dir "$tmp"
-          previous=$("$signer" verify --print-certs "$tmp/mercavilo.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-          current=$("$signer" verify --print-certs release/mercavilo.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-          [[ "$previous" =~ ^[[:xdigit:]]{64}$ && "$current" =~ ^[[:xdigit:]]{64}$ ]]
-          if [ "${previous,,}" != "${current,,}" ]; then
-            echo "::error::Assinatura incompatível com a versão 0.1.6. Publicação bloqueada."
-            exit 1
-          fi
+          echo "29b96fc5759128885fdf6e732b3ee748c96a0ae74317bbe8f68393dd1d4d58c3  $tmp/mercavilo.apk" | sha256sum -c
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$signer" verify --print-certs "$tmp/mercavilo.apk" | grep -Fx 'Signer #1 certificate SHA-256 digest: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c'
       - uses: actions/upload-artifact@v4
         with:
           name: signed-release
           path: release/
           if-no-files-found: error
-  publish:
+  testar-migracao:
     needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release
+          path: release
+      - name: Obter versão instalada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.1.6 --repo "$GITHUB_REPOSITORY" --pattern mercavilo.apk --dir original
+          echo "29b96fc5759128885fdf6e732b3ee748c96a0ae74317bbe8f68393dd1d4d58c3  original/mercavilo.apk" | sha256sum -c
+          (cd release && sha256sum -c mercavilo.apk.sha256)
+      - name: Preparar KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Atualizar a versão oficial preservando SQLite
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: python3 scripts/android-migracao.py original/mercavilo.apk release/mercavilo.apk "$RELEASE_CODE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencias-migracao-assinatura
+          path: artifacts/android-native/
+          if-no-files-found: warn
+  publish:
+    needs: [build, testar-migracao]
     runs-on: ubuntu-latest
     permissions:
       contents: read
