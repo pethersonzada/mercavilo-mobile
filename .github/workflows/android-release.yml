@@ -144,7 +144,7 @@ jobs:
           bash scripts/assinar-android.sh "$ks" "$RUNNER_TEMP/mercavilo-apks/candidate.apk" release/mercavilo.apk
           mkdir -p test-release
           bash scripts/assinar-android.sh "$ks" "$RUNNER_TEMP/mercavilo-apks/successor.apk" test-release/mercavilo-proximo-teste.apk
-          actual=$("$signer" verify --verbose --print-certs release/mercavilo.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          actual=$(bash scripts/certificado-apk.sh "$signer" release/mercavilo.apk)
           test "${actual,,}" = "${CERT_SHA256,,}"
           aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
           badging=$("$aapt" dump badging release/mercavilo.apk)
@@ -155,7 +155,7 @@ jobs:
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')
           if [ "$latest" != v0.1.6 ]; then
             gh release download "$latest" --repo "$GITHUB_REPOSITORY" --pattern mercavilo.apk --dir "$RUNNER_TEMP/mercavilo-anterior"
-            previous=$("$signer" verify --print-certs "$RUNNER_TEMP/mercavilo-anterior/mercavilo.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+            previous=$(bash scripts/certificado-apk.sh "$signer" "$RUNNER_TEMP/mercavilo-anterior/mercavilo.apk")
             test "$previous" = "$actual"
           fi
 
@@ -169,7 +169,7 @@ jobs:
           gh release download v0.1.6 --repo "$GITHUB_REPOSITORY" --pattern mercavilo.apk --dir "$tmp"
           echo "29b96fc5759128885fdf6e732b3ee748c96a0ae74317bbe8f68393dd1d4d58c3  $tmp/mercavilo.apk" | sha256sum -c
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
-          "$signer" verify --print-certs "$tmp/mercavilo.apk" | grep -Fx 'Signer #1 certificate SHA-256 digest: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c'
+          test "$(bash scripts/certificado-apk.sh "$signer" "$tmp/mercavilo.apk")" = fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c
       - name: Obter APK original para teste de migração
         env:
           GH_TOKEN: ${{ github.token }}

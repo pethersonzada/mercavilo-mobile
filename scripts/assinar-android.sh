@@ -33,5 +33,6 @@ grep -Fx "sdkVersion:'33'" "$tmp/badging"
   --v1-signing-enabled false --v2-signing-enabled false --out "$output" "$input"
 "$tools" verify --verbose --print-certs "$output" > "$tmp/verify"
 grep -Fx "Verified using v3 scheme (APK Signature Scheme v3): true" "$tmp/verify"
-[[ "$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$tmp/verify")" = "$new_cert" ]]
+actual=$(bash scripts/certificado-apk.sh "$tools" "$output")
+[[ "$actual" = "$new_cert" ]] || { echo "Certificado verificado não corresponde ao esperado: $actual" >&2; exit 1; }
 echo "APK assinado exclusivamente com o certificado novo: $new_cert"
