@@ -2,11 +2,20 @@ const {
   withAndroidManifest,
   withDangerousMod,
   withMainApplication,
+  withGradleProperties,
 } = require('expo/config-plugins');
 const fs = require('node:fs');
 const path = require('node:path');
 
 module.exports = function withUpdater(config) {
+  // A migração criptográfica é homologada apenas em Android 13 ou superior.
+  config = withGradleProperties(config, (config) => {
+    config.modResults = config.modResults.filter(
+      (item) => item.type !== 'property' || item.key !== 'android.minSdkVersion',
+    );
+    config.modResults.push({ type: 'property', key: 'android.minSdkVersion', value: '33' });
+    return config;
+  });
   config = withAndroidManifest(config, (config) => {
     const manifest = config.modResults.manifest;
     const permissions = (manifest['uses-permission'] ??= []);
