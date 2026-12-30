@@ -106,19 +106,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/mercavilo-apks"
           cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/mercavilo-apks/candidate.apk"
-          node - <<'JS'
-          const fs = require('node:fs');
-          const a = require('./app.json');
-          const [major, minor, patch] = a.expo.version.split('-')[0].split('.').map(Number);
-          a.expo.version = [major, minor, patch + 1].join('.');
-          a.expo.android.versionCode += 1;
-          if (a.expo.android.versionCode > 2100000000) throw Error('VersionCode sem espaço para homologação');
-          fs.writeFileSync('app.json', JSON.stringify(a, null, 2));
-          JS
-          npx expo prebuild --platform android --no-install
-          (cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2)
-          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/mercavilo-apks/successor.apk"
-          git restore -- app.json package.json package-lock.json
+          bash scripts/preparar-apk-sucessor.sh "$RUNNER_TEMP/mercavilo-apks/successor.apk"
       - name: Conferir versionCode das releases oficiais existentes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -192,6 +180,7 @@ jobs:
       - name: Preparar KVM
         run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
       - name: Instalar versão oficial e duas releases com dados preservados
+        if: ${{ inputs.channel == 'experimental' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -200,6 +189,17 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           script: python3 scripts/android-migracao.py original/mercavilo.apk release/mercavilo.apk "$RELEASE_CODE" test-release/mercavilo-proximo-teste.apk
+      - name: Homologar o atualizador interno com os APKs exatos e HTTPS controlado
+        if: ${{ inputs.channel == 'stable' }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -writable-system
+          emulator-boot-timeout: 900
+          script: python3 scripts/android-atualizador-e2e.py original/mercavilo.apk release/mercavilo.apk test-release/mercavilo-proximo-teste.apk "$RELEASE_VERSION" "$RELEASE_CODE"
       - name: Guardar evidências da migração
         if: always()
         uses: actions/upload-artifact@v4
@@ -217,9 +217,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: build
-    # A homologação da transferência pelo atualizador ainda é um bloqueio explícito.
-    # Só remover após existir teste ponta a ponta verificável (#61).
-    if: ${{ vars.ANDROID_UPDATER_E2E_SHA == github.sha }}
+    # O job build inclui a homologação ponta a ponta antes de entregar o artefato.
     runs-on: ubuntu-latest
     permissions:
       contents: read

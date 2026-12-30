@@ -21,11 +21,15 @@ parcialmente, recuperar a mesma chave do backup, nunca criar outra.
 ## Homologação
 
 CI usa uma chave descartável e a versão 0.1.6 oficial; release usa a chave
-exclusiva e executa duas atualizações reais no emulador via instalador ADB,
-checando itens criados pela interface. O APK sucessor é restrito ao runner e
-não publicado. Esses testes não comprovam o download pelo atualizador interno;
-o gate de publicação permanece fechado até a homologação ponta a ponta
-registrada na issue #61. Não configurar `ANDROID_UPDATER_E2E_SHA` sem evidência
-real para o commit. O fingerprint antigo continua sendo exclusivamente um
-ancestral da linhagem; a permissão de rollback e permissões de assinatura
-antigas são revogadas. A chave definitiva precisa permanecer fixa.
+exclusiva. O teste API 35 instala a versão nova sobre a antiga e confere os
+itens SQLite. Em API 33, um servidor HTTPS isolado reproduz as rotas do GitHub
+apenas no emulador; os APKs exatos usam seu atualizador interno, incluindo
+consulta, redirecionamento, checksum, permissão e confirmação do instalador.
+Também é exercitada a rejeição de checksum incorreto. O teste não usa
+`adb install -r` para as duas atualizações internas. O APK sucessor assinado
+com a chave real fica restrito ao runner e nunca é publicado. A publicação
+estável depende da aprovação dessa homologação. O teste controlado não garante
+disponibilidade futura do GitHub; o workflow verifica novamente os bytes
+publicados. O fingerprint antigo é exclusivamente um ancestral da linhagem;
+a permissão de rollback e permissões de assinatura antigas são revogadas.
+A chave definitiva precisa permanecer fixa.
