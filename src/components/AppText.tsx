@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, type TextStyle } from 'react-native';
+import { StyleSheet, Text, type TextStyle, type TextProps } from 'react-native';
 import { fontSizes } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 
@@ -10,12 +10,21 @@ type Props = {
   muted?: boolean;
   style?: TextStyle;
   testID?: string;
+  accessibilityLiveRegion?: TextProps['accessibilityLiveRegion'];
 };
-export function AppText({ children, variant = 'body', muted = false, style, testID }: Props) {
+export function AppText({
+  children,
+  variant = 'body',
+  muted = false,
+  style,
+  testID,
+  accessibilityLiveRegion,
+}: Props) {
   const { colors } = useTheme();
   return (
     <Text
       testID={testID}
+      accessibilityLiveRegion={accessibilityLiveRegion}
       accessibilityRole={variant === 'title' || variant === 'subtitle' ? 'header' : undefined}
       style={[styles.base, styles[variant], { color: muted ? colors.muted : colors.text }, style]}
     >
