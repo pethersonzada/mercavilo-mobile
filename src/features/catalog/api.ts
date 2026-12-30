@@ -21,11 +21,15 @@ export async function searchProducts(
   search: string,
   page = 1,
   variant?: string,
+  signal?: AbortSignal,
 ): Promise<CatalogPage> {
   if (!isApiUrlValid(environment.apiUrl))
     throw new Error('Configure EXPO_PUBLIC_API_URL antes de consultar o catálogo.');
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), environment.timeoutMs);
+  const cancel = () => controller.abort();
+  if (signal?.aborted) cancel();
+  signal?.addEventListener('abort', cancel, { once: true });
+  const timeout = setTimeout(cancel, environment.timeoutMs);
   try {
     const url =
       environment.apiUrl +
@@ -95,9 +99,11 @@ export async function searchProducts(
     }
     return data as CatalogPage;
   } catch (error) {
+    if (signal?.aborted) throw new Error('Consulta cancelada.');
     if (controller.signal.aborted) throw new Error('A consulta demorou demais. Tente novamente.');
     throw error;
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener('abort', cancel);
   }
 }

@@ -133,3 +133,17 @@ test('rejects a product with missing barcode collection', async () => {
   respond([{ ...product, barcodes: undefined }]);
   await expect(searchProducts('arroz')).rejects.toThrow('produtos incompletos');
 });
+
+test('cancels the underlying request when the search changes', async () => {
+  const cancellation = new AbortController();
+  const fetchMock = jest.spyOn(global, 'fetch').mockImplementation((_url, options) => {
+    return new Promise((_resolve, reject) => {
+      options?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+    });
+  });
+  const pending = searchProducts('arroz', 1, 'Integral', cancellation.signal);
+  cancellation.abort();
+  await expect(pending).rejects.toThrow('Consulta cancelada');
+  expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
