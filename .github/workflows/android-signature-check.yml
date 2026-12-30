@@ -20,9 +20,10 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          : "${KEYSTORE_B64:?Keystore ausente}" "${KS_PASS:?Senha ausente}" "${KEY_ALIAS:?Alias ausente}"
+          : "${KEYSTORE_B64:?Keystore ausente}" "${KS_PASS:?Senha ausente}" "${KEY_ALIAS:?Alias ausente}" "${KEY_PASS:?Senha da chave ausente}"
           umask 077
           tmp=$(mktemp -d)
           trap 'rm -rf "$tmp"' EXIT
@@ -34,4 +35,8 @@ jobs:
           previous=$("$signer" verify --print-certs "$tmp/mercavilo.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
           [[ "$previous" =~ ^[[:xdigit:]]{64}$ ]]
           test "${previous,,}" = "${current,,}" || { echo "::error::Certificado incompatível"; exit 1; }
-          echo "Certificado compatível. A posse da chave privada ainda exige teste de assinatura."
+          "$signer" sign --ks "$tmp/signing.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "$tmp/assinado.apk" "$tmp/mercavilo.apk"
+          "$signer" verify --verbose --print-certs "$tmp/assinado.apk" > "$tmp/verificacao.txt"
+          signed=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$tmp/verificacao.txt")
+          test "${signed,,}" = "${previous,,}" || { echo "::error::APK assinado com certificado diferente"; exit 1; }
+          echo "APROVADO: certificado e assinatura APK compatíveis com v0.1.6. Nenhum APK publicado."
