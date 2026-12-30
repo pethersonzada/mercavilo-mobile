@@ -1,0 +1,42 @@
+name: Homologar assinatura Android
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - name: Comparar certificado do keystore com a release original
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_B64:?Keystore ausente}" "${KS_PASS:?Senha ausente}" "${KEY_ALIAS:?Alias ausente}" "${KEY_PASS:?Senha da chave ausente}"
+          umask 077
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$tmp/signing.jks"
+          keytool -exportcert -keystore "$tmp/signing.jks" -storepass:env KS_PASS -alias "$KEY_ALIAS" -file "$tmp/cert.der"
+          current=$(sha256sum "$tmp/cert.der" | cut -d' ' -f1)
+          gh release download v0.1.6 --repo "$GITHUB_REPOSITORY" --pattern mercavilo.apk --dir "$tmp"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          previous=$("$signer" verify --print-certs "$tmp/mercavilo.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          [[ "$previous" =~ ^[[:xdigit:]]{64}$ ]]
+          test "${previous,,}" = "${current,,}" || { echo "::error::Certificado incompatível"; exit 1; }
+          "$signer" sign --ks "$tmp/signing.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "$tmp/assinado.apk" "$tmp/mercavilo.apk"
+          "$signer" verify --verbose --print-certs "$tmp/assinado.apk" > "$tmp/verificacao.txt"
+          signed=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$tmp/verificacao.txt")
+          test "${signed,,}" = "${previous,,}" || { echo "::error::APK assinado com certificado diferente"; exit 1; }
+          echo "APROVADO: certificado e assinatura APK compatíveis com v0.1.6. Nenhum APK publicado."
