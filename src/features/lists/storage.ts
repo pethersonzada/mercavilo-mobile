@@ -53,11 +53,19 @@ export async function addShoppingItem(
   const selectedName = productName?.trim() || null;
   if (selectedId && !selectedName) throw new Error('Nome do produto selecionado inválido');
   const db = await database();
-  const existing = await db.getFirstAsync<{ id: number; checked: number }>(
-    'SELECT id, checked FROM shopping_items WHERE LOWER(TRIM(name)) = LOWER(?) AND list_id = ? LIMIT 1',
-    value,
-    listId,
-  );
+  const existing = selectedId
+    ? await db.getFirstAsync<{ id: number; checked: number }>(
+        'SELECT id, checked FROM shopping_items WHERE list_id = ? AND (product_id = ? OR (product_id IS NULL AND LOWER(TRIM(name)) = LOWER(?))) ORDER BY CASE WHEN product_id = ? THEN 0 ELSE 1 END, id LIMIT 1',
+        listId,
+        selectedId,
+        value,
+        selectedId,
+      )
+    : await db.getFirstAsync<{ id: number; checked: number }>(
+        'SELECT id, checked FROM shopping_items WHERE LOWER(TRIM(name)) = LOWER(?) AND list_id = ? LIMIT 1',
+        value,
+        listId,
+      );
   if (existing) {
     if (selectedId) {
       await db.runAsync(

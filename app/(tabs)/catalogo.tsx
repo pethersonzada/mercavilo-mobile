@@ -180,7 +180,7 @@ export default function CatalogScreen() {
     if (!query.trim() || manualSaving) return;
     setManualSaving(true);
     try {
-      await addShoppingItem(query.trim());
+      await addShoppingItem(query.trim(), null, null, linkedListId);
       setNotice(query.trim() + ' adicionado à lista.');
     } catch {
       setNotice('Não foi possível salvar o produto.');
@@ -213,6 +213,7 @@ export default function CatalogScreen() {
         friendlyName(presentProduct(product).displayName),
         product.id,
         selectionLabel(product),
+        linkedListId,
       );
       setNotice('Produto adicionado à lista.');
     } catch {
