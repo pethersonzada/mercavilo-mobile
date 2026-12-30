@@ -31,8 +31,7 @@ export function BackupPanel() {
   return (
     <View style={{ gap: 12 }}>
       <AppText muted>
-        Compartilhe o JSON e guarde uma cópia completa fora do aplicativo antes de desinstalar. O
-        conteúdo inclui suas listas de compras.
+        Guarde uma cópia completa do JSON fora do aplicativo antes de desinstalar.
       </AppText>
       <PrimaryButton
         title="Compartilhar backup em texto"
@@ -83,9 +82,7 @@ export function BackupPanel() {
           <AppText>
             {preview.lists.length} listas e {preview.items.length} itens encontrados.
           </AppText>
-          <AppText muted>
-            A restauração exige uma instalação sem dados locais existentes.
-          </AppText>
+          <AppText muted>A restauração exige uma instalação sem dados locais existentes.</AppText>
           <PrimaryButton
             title="Confirmar restauração"
             onPress={() =>
