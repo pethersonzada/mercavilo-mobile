@@ -33,7 +33,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 90
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
@@ -101,6 +101,24 @@ jobs:
       - name: Compilar APK universal
         working-directory: android
         run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon --max-workers=2
+      - name: Preparar APK sucessor exclusivamente para teste
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mercavilo-apks"
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/mercavilo-apks/candidate.apk"
+          node - <<'JS'
+          const fs = require('node:fs');
+          const a = require('./app.json');
+          const [major, minor, patch] = a.expo.version.split('-')[0].split('.').map(Number);
+          a.expo.version = [major, minor, patch + 1].join('.');
+          a.expo.android.versionCode += 1;
+          if (a.expo.android.versionCode > 2100000000) throw Error('VersionCode sem espaço para homologação');
+          fs.writeFileSync('app.json', JSON.stringify(a, null, 2));
+          JS
+          npx expo prebuild --platform android --no-install
+          (cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2)
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/mercavilo-apks/successor.apk"
+          git restore -- app.json package.json package-lock.json
       - name: Conferir versionCode das releases oficiais existentes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -124,6 +142,7 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -134,7 +153,9 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ks"
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           mkdir -p release
-          bash scripts/assinar-android.sh "$ks" android/app/build/outputs/apk/release/app-release.apk release/mercavilo.apk
+          bash scripts/assinar-android.sh "$ks" "$RUNNER_TEMP/mercavilo-apks/candidate.apk" release/mercavilo.apk
+          mkdir -p test-release
+          bash scripts/assinar-android.sh "$ks" "$RUNNER_TEMP/mercavilo-apks/successor.apk" test-release/mercavilo-proximo-teste.apk
           actual=$("$signer" verify --verbose --print-certs release/mercavilo.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
           test "${actual,,}" = "${CERT_SHA256,,}"
           aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
@@ -142,6 +163,14 @@ jobs:
           grep -F "package: name='br.com.mercavilo.mobile' versionCode='$RELEASE_CODE' versionName='$RELEASE_VERSION'" <<< "$badging"
           unzip -l release/mercavilo.apk | grep 'assets/index.android.bundle'
           (cd release && sha256sum mercavilo.apk > mercavilo.apk.sha256)
+          # Depois da migração, jamais autorizar uma substituição silenciosa da chave.
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')
+          if [ "$latest" != v0.1.6 ]; then
+            gh release download "$latest" --repo "$GITHUB_REPOSITORY" --pattern mercavilo.apk --dir "$RUNNER_TEMP/mercavilo-anterior"
+            previous=$("$signer" verify --print-certs "$RUNNER_TEMP/mercavilo-anterior/mercavilo.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+            test "$previous" = "$actual"
+          fi
+
       - name: Conferir certificado publicado e SHA-256 da versão original
         env:
           GH_TOKEN: ${{ github.token }}
@@ -153,29 +182,7 @@ jobs:
           echo "29b96fc5759128885fdf6e732b3ee748c96a0ae74317bbe8f68393dd1d4d58c3  $tmp/mercavilo.apk" | sha256sum -c
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           "$signer" verify --print-certs "$tmp/mercavilo.apk" | grep -Fx 'Signer #1 certificate SHA-256 digest: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: signed-release
-          path: release/
-          if-no-files-found: error
-  testar-migracao:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: signed-release
-          path: release
-      - name: Obter versão instalada
+      - name: Obter APK original para teste de migração
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -184,7 +191,7 @@ jobs:
           (cd release && sha256sum -c mercavilo.apk.sha256)
       - name: Preparar KVM
         run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
-      - name: Atualizar a versão oficial preservando SQLite
+      - name: Instalar versão oficial e duas releases com dados preservados
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -192,15 +199,27 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-boot-timeout: 900
-          script: python3 scripts/android-migracao.py original/mercavilo.apk release/mercavilo.apk "$RELEASE_CODE"
-      - uses: actions/upload-artifact@v4
+          script: python3 scripts/android-migracao.py original/mercavilo.apk release/mercavilo.apk "$RELEASE_CODE" test-release/mercavilo-proximo-teste.apk
+      - name: Guardar evidências da migração
         if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: evidencias-migracao-assinatura
           path: artifacts/android-native/
           if-no-files-found: warn
+      - name: Remover APK sucessor não publicável
+        if: always()
+        run: rm -f test-release/mercavilo-proximo-teste.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-release
+          path: release/
+          if-no-files-found: error
   publish:
-    needs: [build, testar-migracao]
+    needs: build
+    # A homologação da transferência pelo atualizador ainda é um bloqueio explícito.
+    # Só remover após existir teste ponta a ponta verificável (#61).
+    if: ${{ vars.ANDROID_UPDATER_E2E_SHA == github.sha }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
