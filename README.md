@@ -128,7 +128,6 @@ O workflow é acionado automaticamente quando `app.json` ou o próprio workflow 
 
 **Política comum:** PRs para mudanças de workflow, secrets nunca nos logs, commits sem bots, autoria e committer conferidos como `pethersonzada`, e nenhuma publicação como efeito colateral de testes.
 
-
 ### Cofre de assinatura e recuperação
 
 Preservar separadamente o keystore, alias, senhas, certificado SHA-256 e a evidência de compatibilidade com o APK anterior. A chave definitiva foi provisionada pelo proprietário no Windows; o procedimento de rotação da versão antiga deve ser homologado antes de publicar. O backup DPAPI local é vinculado à conta/máquina Windows e não substitui um backup portátil cifrado com senha independente. Nunca regenerar a chave para uma atualização comum. O `MERCAVILO_RELEASE_TOKEN` precisa pertencer ao proprietário e ser recuperável por reemissão controlada; o token histórico de manutenção não é necessário para publicar APKs. Variáveis de configuração não devem conter credenciais privadas.
