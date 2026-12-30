@@ -187,3 +187,21 @@ test('rejects deleting an item from another list', async () => {
   await expect(removal).rejects.toThrow('Item não encontrado');
   expect(runAsync).toHaveBeenCalledWith(expect.stringContaining('AND list_id = ?'), 12, 3);
 });
+
+test('matches catalog items by product identity or an unlinked generic item, never another brand', async () => {
+  await addShoppingItem('Feijão branco', 'brand-2', 'Feijão branco · Marca B', 3);
+  expect(getFirstAsync).toHaveBeenCalledWith(
+    expect.stringContaining('product_id = ? OR (product_id IS NULL'),
+    3,
+    'brand-2',
+    'Feijão branco',
+    'brand-2',
+  );
+  expect(runAsync).toHaveBeenCalledWith(
+    expect.stringContaining('INSERT INTO shopping_items'),
+    'Feijão branco',
+    'brand-2',
+    'Feijão branco · Marca B',
+    3,
+  );
+});

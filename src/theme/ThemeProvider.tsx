@@ -1,4 +1,13 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useColorScheme } from 'react-native';
 import * as SQLite from 'expo-sqlite';
 
@@ -34,19 +43,40 @@ const Context = createContext<{
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const [preference, setPreference] = useState<Preference>('system');
+  const revision = useRef(0);
+  const connection = useRef<Promise<SQLite.SQLiteDatabase> | null>(null);
+  const writes = useRef<Promise<void>>(Promise.resolve());
+  const database = useCallback(() => {
+    if (!connection.current) {
+      connection.current = SQLite.openDatabaseAsync('mercavilo-theme.db')
+        .then(async (db) => {
+          await db.execAsync(
+            'CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+          );
+          return db;
+        })
+        .catch((error: unknown) => {
+          connection.current = null;
+          throw error;
+        });
+    }
+    return connection.current;
+  }, []);
   useEffect(() => {
     let active = true;
     void (async () => {
       try {
-        const db = await SQLite.openDatabaseAsync('mercavilo-theme.db');
-        await db.execAsync(
-          'CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
-        );
+        const db = await database();
         const row = await db.getFirstAsync<{ value: string }>(
           "SELECT value FROM settings WHERE key = 'theme'",
         );
-        if (active && (row?.value === 'dark' || row?.value === 'light' || row?.value === 'system'))
+        if (
+          active &&
+          revision.current === 0 &&
+          (row?.value === 'dark' || row?.value === 'light' || row?.value === 'system')
+        ) {
           setPreference(row.value);
+        }
       } catch {
         /* Storage unavailable: retain current preference. */
       }
@@ -54,27 +84,31 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
-  const change = (p: Preference) => {
-    setPreference(p);
-    void (async () => {
-      try {
-        const db = await SQLite.openDatabaseAsync('mercavilo-theme.db');
-        await db.execAsync(
-          'CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
-        );
-        await db.runAsync('INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)', 'theme', p);
-      } catch {
-        /* Storage unavailable: retain current preference. */
-      }
-    })();
-  };
-  const isDark = preference === 'dark' || (preference === 'system' && system === 'dark');
-  return (
-    <Context.Provider value={{ colors: isDark ? dark : light, isDark, preference, change }}>
-      {children}
-    </Context.Provider>
+  }, [database]);
+  const change = useCallback(
+    (p: Preference) => {
+      const currentRevision = ++revision.current;
+      setPreference(p);
+      writes.current = writes.current
+        .then(async () => {
+          // The latest choice supersedes pending writes that have not started.
+          if (currentRevision !== revision.current) return;
+          const db = await database();
+          if (currentRevision !== revision.current) return;
+          await db.runAsync('INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)', 'theme', p);
+        })
+        .catch(() => {
+          /* Storage unavailable: retain current preference. */
+        });
+    },
+    [database],
   );
+  const isDark = preference === 'dark' || (preference === 'system' && system === 'dark');
+  const value = useMemo(
+    () => ({ colors: isDark ? dark : light, isDark, preference, change }),
+    [isDark, preference, change],
+  );
+  return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useTheme() {
   const ctx = useContext(Context);
