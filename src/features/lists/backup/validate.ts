@@ -1,7 +1,8 @@
 import type { ShoppingBackup } from './types';
 
 export function parseShoppingBackup(input: unknown): ShoppingBackup {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Backup inválido');
+  if (!input || typeof input !== 'object' || Array.isArray(input))
+    throw new Error('Backup inválido');
   const data = input as Partial<ShoppingBackup>;
   if (data.format !== 'mercavilo-shopping-backup' || data.version !== 1) {
     throw new Error('Formato ou versão de backup incompatível');
