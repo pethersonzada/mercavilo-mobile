@@ -93,8 +93,8 @@ export default function CatalogScreen() {
   }, [query, search, typeStep]);
   useFocusEffect(
     useCallback(() => {
-      if (search.trim()) setRefresh((v) => v + 1);
-    }, [search]),
+      if (latestQuery.current.trim()) setRefresh((v) => v + 1);
+    }, []),
   );
   useEffect(() => {
     if (!search.trim() || typeStep || query.trim() !== search) {
@@ -570,6 +570,7 @@ export default function CatalogScreen() {
               disabled={page === 1}
               onPress={() => {
                 setBrandFilter(null);
+                setProducts([]);
                 setPage((v) => Math.max(1, v - 1));
               }}
               style={[styles.chip, { borderColor: colors.border, opacity: page === 1 ? 0.4 : 1 }]}
@@ -585,6 +586,7 @@ export default function CatalogScreen() {
               disabled={!hasMore}
               onPress={() => {
                 setBrandFilter(null);
+                setProducts([]);
                 setPage((v) => v + 1);
               }}
               style={[styles.chip, { borderColor: colors.border, opacity: hasMore ? 1 : 0.4 }]}

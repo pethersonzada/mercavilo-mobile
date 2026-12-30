@@ -144,6 +144,6 @@ test('cancels the underlying request when the search changes', async () => {
   const pending = searchProducts('arroz', 1, 'Integral', cancellation.signal);
   cancellation.abort();
   await expect(pending).rejects.toThrow('Consulta cancelada');
-  expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
