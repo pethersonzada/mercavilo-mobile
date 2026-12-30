@@ -47,6 +47,15 @@ export const localMigrations: readonly LocalMigration[] = [
       await db.execAsync('UPDATE shopping_items SET position = -id WHERE position IS NULL');
     },
   },
+  {
+    version: 3,
+    execute: async (db) => {
+      const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(shopping_items)');
+      if (!columns.some((column) => column.name === 'selected_product_name')) {
+        await db.execAsync('ALTER TABLE shopping_items ADD COLUMN selected_product_name TEXT');
+      }
+    },
+  },
 ];
 
 export async function applyMigrations(db: SQLiteDatabase): Promise<void> {
