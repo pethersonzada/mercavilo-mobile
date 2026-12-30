@@ -7,7 +7,10 @@ output=$("$1" verify --verbose --print-certs "$2" 2>&1) || {
   printf '%s\n' "$output" >&2
   exit 1
 }
-certificates=$(sed -nE 's/^[[:space:]]*Signer[[:space:]]+(#[0-9]+( \(minSdkVersion=.*\))?|\(minSdkVersion=.*\))[[:space:]]+certificate SHA-256 digest:[[:space:]]*([[:xdigit:]]{64})[[:space:]]*$/\3/p' <<< "$output" | tr '[:upper:]' '[:lower:]' | sort -u)
+certificates=$(sed -nE \
+  -e 's/^[[:space:]]*Signer[[:space:]]+(#[0-9]+( \(minSdkVersion=[^)]*\))?|\(minSdkVersion=[^)]*\))[[:space:]]+certificate SHA-256 digest:[[:space:]]*([[:xdigit:]]{64})[[:space:]]*$/\3/p' \
+  -e 's/^[[:space:]]*V[123](\.[0-9]+)?[[:space:]]+Signer:[[:space:]]+certificate SHA-256 digest:[[:space:]]*([[:xdigit:]]{64})[[:space:]]*$/\2/p' \
+  <<< "$output" | tr '[:upper:]' '[:lower:]' | sort -u)
 if [[ ! "$certificates" =~ ^[0-9a-f]{64}$ ]]; then
   echo "Certificado único não comprovado pelo apksigner." >&2
   # Apenas informações públicas do APK, necessárias para diagnosticar o formato.
