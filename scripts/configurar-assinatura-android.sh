@@ -10,11 +10,11 @@ for command in gh keytool openssl age base64; do command -v "$command" >/dev/nul
 [[ "$(gh api user --jq .login)" = pethersonzada ]]
 # Não substituir uma chave já provisionada, inclusive se houver configuração parcial.
 existing=$(gh secret list --repo "$repo" --json name --jq '.[].name')
-if grep -Eq '^ANDROID_(KEYSTORE_BASE64|KEYSTORE_PASSWORD|KEY_ALIAS|KEY_PASSWORD)$' <<< "$existing"; then
+if grep -Eq '^(MERCAVILO_)?ANDROID_(KEYSTORE_BASE64|KEYSTORE_PASSWORD|KEY_ALIAS|KEY_PASSWORD)$' <<< "$existing"; then
   echo "Já existem secrets de assinatura. Interrompido para evitar substituir a chave."
   exit 1
 fi
-if gh variable list --repo "$repo" --json name --jq '.[].name' | grep -Fx ANDROID_CERT_SHA256; then
+if gh variable list --repo "$repo" --json name --jq '.[].name' | grep -Eq '^(MERCAVILO_)?ANDROID_CERT_SHA256$'; then
   echo "Já existe um certificado fixado. Interrompido."
   exit 1
 fi
@@ -37,10 +37,10 @@ age -p -o "$backup" "$tmp/backup.tar"
 age -d "$backup" | cmp -s "$tmp/backup.tar" -
 chmod 600 "$backup"
 # gh transmite via HTTPS, cifrando os secrets com a chave pública do repositório.
-base64 -w 0 "$tmp/mercavilo.p12" | gh secret set ANDROID_KEYSTORE_BASE64 --repo "$repo"
-printf '%s' "$KS_PASS" | gh secret set ANDROID_KEYSTORE_PASSWORD --repo "$repo"
-printf '%s' "$KEY_PASS" | gh secret set ANDROID_KEY_PASSWORD --repo "$repo"
-printf '%s' "$KEY_ALIAS" | gh secret set ANDROID_KEY_ALIAS --repo "$repo"
-printf '%s' "$cert" | gh variable set ANDROID_CERT_SHA256 --repo "$repo"
-printf '%s' 'https://mercavilo-api.onrender.com' | gh variable set RELEASE_API_URL --repo "$repo"
+base64 -w 0 "$tmp/mercavilo.p12" | gh secret set MERCAVILO_ANDROID_KEYSTORE_BASE64 --repo "$repo"
+printf '%s' "$KS_PASS" | gh secret set MERCAVILO_ANDROID_KEYSTORE_PASSWORD --repo "$repo"
+printf '%s' "$KEY_PASS" | gh secret set MERCAVILO_ANDROID_KEY_PASSWORD --repo "$repo"
+printf '%s' "$KEY_ALIAS" | gh secret set MERCAVILO_ANDROID_KEY_ALIAS --repo "$repo"
+printf '%s' "$cert" | gh variable set MERCAVILO_ANDROID_CERT_SHA256 --repo "$repo"
+printf '%s' 'https://mercavilo-api.onrender.com' | gh variable set MERCAVILO_RELEASE_API_URL --repo "$repo"
 printf 'Certificado público: %s\nBackup cifrado: %s\n' "$cert" "$backup"

@@ -41,7 +41,7 @@ jobs:
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
-      EXPO_PUBLIC_API_URL: ${{ vars.RELEASE_API_URL || '' }}
+      EXPO_PUBLIC_API_URL: ${{ vars.MERCAVILO_RELEASE_API_URL || vars.RELEASE_API_URL || '' }}
     steps:
       - name: Validar confirmação, origem e canal
         env:
@@ -131,11 +131,11 @@ jobs:
           done < "$tmp/tags"
       - name: Assinar e verificar APK
         env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+          KEYSTORE_B64: ${{ secrets.MERCAVILO_ANDROID_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.MERCAVILO_ANDROID_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.MERCAVILO_ANDROID_KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MERCAVILO_ANDROID_KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
+          CERT_SHA256: ${{ vars.MERCAVILO_ANDROID_CERT_SHA256 || vars.ANDROID_CERT_SHA256 }}
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |

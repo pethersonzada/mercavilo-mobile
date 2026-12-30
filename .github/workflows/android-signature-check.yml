@@ -20,11 +20,11 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+          KEYSTORE_B64: ${{ secrets.MERCAVILO_ANDROID_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.MERCAVILO_ANDROID_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MERCAVILO_ANDROID_KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.MERCAVILO_ANDROID_KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
+          CERT_SHA256: ${{ vars.MERCAVILO_ANDROID_CERT_SHA256 || vars.ANDROID_CERT_SHA256 }}
         run: |
           set -euo pipefail
           : "${KEYSTORE_B64:?Keystore ausente}" "${KS_PASS:?Senha ausente}" "${KEY_ALIAS:?Alias ausente}" "${KEY_PASS:?Senha da chave ausente}" "${CERT_SHA256:?Certificado definitivo ausente}"
