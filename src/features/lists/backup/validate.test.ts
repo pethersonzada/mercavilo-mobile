@@ -30,15 +30,13 @@ test('rejeita versões desconhecidas', () => {
 });
 
 test('rejeita item vinculado a lista inexistente', () => {
-  expect(() =>
-    parseShoppingBackup({ ...valid, items: [{ ...valid.items[0], listId: 9 }] }),
-  ).toThrow('Item inválido');
+  const backup = { ...valid, items: [{ ...valid.items[0], listId: 9 }] };
+  expect(() => parseShoppingBackup(backup)).toThrow('Item inválido');
 });
 
 test('rejeita IDs duplicados', () => {
-  expect(() =>
-    parseShoppingBackup({ ...valid, items: [...valid.items, valid.items[0]] }),
-  ).toThrow('duplicado');
+  const backup = { ...valid, items: [...valid.items, valid.items[0]] };
+  expect(() => parseShoppingBackup(backup)).toThrow('duplicado');
 });
 
 test('rejeita backup sem lista padrão', () => {
