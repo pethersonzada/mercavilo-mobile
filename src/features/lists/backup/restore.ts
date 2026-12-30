@@ -7,7 +7,7 @@ export async function restoreShoppingBackup(input: unknown): Promise<void> {
 
   await db.withExclusiveTransactionAsync(async (txn) => {
     const existing = await txn.getFirstAsync<{ total: number }>(
-      'SELECT (SELECT COUNT(*) FROM shopping_items) + (SELECT COUNT(*) FROM shopping_lists WHERE id <> 1 OR name <> ?) AS total',
+      'SELECT (SELECT COUNT(*) FROM shopping_items) + (SELECT COUNT(*) FROM shopping_lists WHERE id <> 1 OR name <> ? OR planned_at IS NOT NULL) AS total',
       'Minha lista',
     );
     if (!existing || existing.total !== 0) {
