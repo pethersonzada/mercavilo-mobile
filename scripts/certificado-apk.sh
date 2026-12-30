@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# Aceita a apresentação antiga e a apresentação de signatários por faixa SDK.
-# Recusa mais de um certificado distinto e nunca aceita o source stamp.
+# Verifica o APK e aceita os formatos de signatário emitidos pelo apksigner.
+# Não aceita certificados de source stamp, linhagem ou chaves públicas.
 set -euo pipefail
 [[ $# = 2 ]] || exit 2
-output=$("$1" verify --print-certs "$2")
-certificates=$(sed -nE 's/^Signer (#[0-9]+|\(minSdkVersion=[^)]*\)) certificate SHA-256 digest: ([[:xdigit:]]{64})$/\2/p' <<< "$output" | tr '[:upper:]' '[:lower:]' | sort -u)
+output=$("$1" verify --verbose --print-certs "$2" 2>&1) || {
+  printf '%s\n' "$output" >&2
+  exit 1
+}
+certificates=$(sed -nE 's/^[[:space:]]*Signer[[:space:]]+(#[0-9]+( \(minSdkVersion=.*\))?|\(minSdkVersion=.*\))[[:space:]]+certificate SHA-256 digest:[[:space:]]*([[:xdigit:]]{64})[[:space:]]*$/\3/p' <<< "$output" | tr '[:upper:]' '[:lower:]' | sort -u)
 if [[ ! "$certificates" =~ ^[0-9a-f]{64}$ ]]; then
   echo "Certificado único não comprovado pelo apksigner." >&2
-  printf '%s\n' "$output" | grep -Ei '^Signer .*certificate SHA-256 digest:|^Verified using v[123] scheme' >&2 || true
+  # Apenas informações públicas do APK, necessárias para diagnosticar o formato.
+  printf '%s\n' "$output" >&2
   printf 'Certificados distintos reconhecidos: %s\n' "$(printf '%s\n' "$certificates" | grep -Ec '^[0-9a-f]{64}$' || true)" >&2
   exit 1
 fi
