@@ -44,7 +44,7 @@ def assert_checked(name, checked):
     # a árvore de acessibilidade contém apenas elementos visíveis.
     # Voltar ao topo antes de procurar evita depender da posição deixada
     # pela verificação anterior, especialmente após reabrir o aplicativo.
-    size = re.findall(r"(\\d+)x(\\d+)", adb("shell", "wm", "size"))
+    size = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
     assert size, "Resolução Android indisponível"
     width, height = map(int, size[-1])
     for _ in range(5):
