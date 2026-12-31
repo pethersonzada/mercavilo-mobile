@@ -24,7 +24,7 @@ def tap_exact(label):
 
 def open_lists():
     adb("shell", "am", "force-stop", PACKAGE)
-    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    smoke.launch_app()
     wait_for("Olá, vamos às compras?", limit=120)
     smoke.tap_tab("Listas", "tab-listas")
     wait_for("Minha lista")

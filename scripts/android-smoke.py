@@ -18,6 +18,28 @@ def adb(*args: str, timeout: int = 45) -> str:
         ["adb", *args], check=True, capture_output=True, text=True, timeout=timeout
     ).stdout
 
+def launch_app() -> None:
+    # Resolver a atividade real evita depender do Monkey durante o boot do framework.
+    deadline = time.monotonic() + 90
+    last_error = None
+    while time.monotonic() < deadline:
+        try:
+            component = adb("shell", "cmd", "package", "resolve-activity", "--brief",
+                            "-a", "android.intent.action.MAIN", "-c",
+                            "android.intent.category.LAUNCHER", PACKAGE).strip().splitlines()[-1]
+            if not component.startswith(PACKAGE + "/"):
+                raise ValueError(f"Atividade indisponível: {component}")
+            result = adb("shell", "am", "start", "-W", "-n", component)
+            if "Status: ok" not in result:
+                raise ValueError(result)
+            return
+        except (subprocess.SubprocessError, ValueError, IndexError) as error:
+            last_error = error
+            print(f"Inicialização ainda indisponível: {error}", flush=True)
+        time.sleep(3)
+    raise AssertionError("Não foi possível iniciar a atividade Android") from last_error
+
+
 def nodes() -> list[dict[str, str]]:
     path = "/sdcard/mercavilo-window.xml"
     # Nunca reutilizar o XML de uma tela anterior se o dump falhar.
@@ -109,7 +131,7 @@ def main() -> None:
     print("Instalando APK Android compilado pelo Gradle", flush=True)
     adb("install", "-r", "apk/app-release.apk", timeout=150)
     adb("shell", "am", "force-stop", PACKAGE)
-    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    launch_app()
     try:
         wait_for("Olá, vamos às compras?", limit=120)
     except AssertionError:
@@ -173,7 +195,7 @@ def main() -> None:
     # com o diagnóstico recolhido, mesmo que o painel anterior estivesse
     # aberto fora da área visível.
     adb("shell", "am", "force-stop", PACKAGE)
-    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    launch_app()
     wait_for("Olá, vamos às compras?", limit=90)
     tap_tab("Ajustes", "tab-configuracoes")
     wait_for("Personalize sua experiência no Mercavilo.", limit=30)

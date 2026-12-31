@@ -222,7 +222,7 @@ def open_update_settings():
     smoke = migration.smoke
     # Reiniciar a partir da tela inicial elimina teclado e foco residual da lista.
     adb("shell", "am", "force-stop", PACKAGE)
-    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    smoke.launch_app()
     wait_for("Olá, vamos às compras?", limit=120)
     for attempt in range(3):
         smoke.tap_tab("Ajustes", "tab-configuracoes")

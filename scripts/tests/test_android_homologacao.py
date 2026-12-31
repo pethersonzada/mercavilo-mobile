@@ -21,6 +21,14 @@ e2e = load_script("android-atualizador-e2e.py")
 
 
 class TestAndroidHarness(unittest.TestCase):
+    def test_launch_retries_until_activity_starts(self):
+        component = smoke.PACKAGE + "/.MainActivity"
+        with patch.object(smoke, "adb", side_effect=[
+            subprocess.CalledProcessError(252, ["adb"]), component, "Status: ok",
+        ]) as adb, patch.object(smoke.time, "sleep"):
+            smoke.launch_app()
+            self.assertEqual(adb.call_args_list[-1], call("shell", "am", "start", "-W", "-n", component))
+
     def test_nodes_discards_previous_dump_and_reads_new_tree(self):
         with patch.object(smoke, "adb", side_effect=["", "", '<hierarchy><node text="Ajustes"/></hierarchy>']) as adb:
             self.assertEqual(smoke.nodes(), [{"text": "Ajustes"}])
@@ -46,7 +54,7 @@ class TestAndroidHarness(unittest.TestCase):
             self.assertEqual(nodes.call_count, 3)
 
     def test_update_settings_retries_navigation(self):
-        with patch.object(e2e, "adb"), patch.object(e2e.migration, "version_code", return_value=8), patch.object(
+        with patch.object(e2e, "adb"), patch.object(e2e.migration.smoke, "launch_app"), patch.object(e2e.migration, "version_code", return_value=8), patch.object(
             e2e.migration.smoke, "tap_tab",
         ) as tab, patch.object(e2e.migration.smoke, "tap_button") as button, patch.object(
             e2e, "wait_for", side_effect=[[], AssertionError("aba não abriu"), [], []],
