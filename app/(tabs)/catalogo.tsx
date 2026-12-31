@@ -40,7 +40,7 @@ function typesFor(name: string): string[] {
 }
 
 export default function CatalogScreen() {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{ query?: string; itemId?: string; listId?: string }>();
   const router = useRouter();
   const linkedListId =
@@ -322,9 +322,7 @@ export default function CatalogScreen() {
             onPress={submit}
             style={[styles.searchButton, { backgroundColor: colors.primary }]}
           >
-            <AppText style={{ color: isDark ? '#102518' : '#FFFFFF', fontWeight: '700' }}>
-              Buscar
-            </AppText>
+            <AppText style={{ color: colors.onPrimary, fontWeight: '700' }}>Buscar</AppText>
           </Pressable>
         </View>
       )}

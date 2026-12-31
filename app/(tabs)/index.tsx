@@ -7,7 +7,7 @@ import { getShoppingItems, type ShoppingItem } from '../../src/features/lists/st
 import { useTheme } from '../../src/theme/ThemeProvider';
 
 export default function HomeScreen() {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const router = useRouter();
   const [items, setItems] = useState<ShoppingItem[]>([]);
   useFocusEffect(
@@ -42,12 +42,10 @@ export default function HomeScreen() {
         onPress={() => router.push('/listas')}
         style={{ backgroundColor: colors.primary, borderRadius: 22, padding: 22, gap: 12 }}
       >
-        <AppText style={{ color: isDark ? '#102518' : '#FFFFFF', fontWeight: '700' }}>
-          MINHA LISTA
-        </AppText>
+        <AppText style={{ color: colors.onPrimary, fontWeight: '700' }}>MINHA LISTA</AppText>
         <AppText
           style={{
-            color: isDark ? '#102518' : '#FFFFFF',
+            color: colors.onPrimary,
             fontSize: 30,
             fontWeight: '800',
             lineHeight: 36,
@@ -55,7 +53,7 @@ export default function HomeScreen() {
         >
           {pending.length} {pending.length === 1 ? 'item pendente' : 'itens pendentes'}
         </AppText>
-        <AppText style={{ color: isDark ? '#102518' : '#FFFFFF' }}>
+        <AppText style={{ color: colors.onPrimary }}>
           {items.length
             ? items.length - pending.length + ' de ' + items.length + ' comprados'
             : 'Sua lista está vazia. Comece adicionando um produto.'}
@@ -63,7 +61,7 @@ export default function HomeScreen() {
         <View
           style={{
             alignSelf: 'flex-start',
-            backgroundColor: isDark ? '#102518' : '#FFFFFF',
+            backgroundColor: colors.onPrimary,
             borderRadius: 12,
             paddingHorizontal: 16,
             paddingVertical: 10,

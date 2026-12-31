@@ -6,7 +6,7 @@ import { colors, radii, spacing } from '../theme/tokens';
 type Props = { title: string; onPress: () => void; accessibilityLabel?: string };
 
 export function PrimaryButton({ title, onPress, accessibilityLabel }: Props) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -18,7 +18,7 @@ export function PrimaryButton({ title, onPress, accessibilityLabel }: Props) {
         pressed && styles.pressed,
       ]}
     >
-      <AppText style={{ ...styles.label, color: isDark ? '#102518' : '#FFFFFF' }}>{title}</AppText>
+      <AppText style={{ ...styles.label, color: colors.onPrimary }}>{title}</AppText>
     </Pressable>
   );
 }
