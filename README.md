@@ -116,9 +116,9 @@ O workflow é acionado automaticamente quando `app.json` ou o próprio workflow 
 
 ## Publicação Android e distribuição de testes
 
-**Release oficial:** [Android Release](https://github.com/pethersonzada/mercavilo-mobile/actions/workflows/android-release.yml), acionado manualmente pela aba Actions. Selecione a branch `main`, informe `PUBLICAR`, escolha `experimental` ou `stable` e informe `version_name` e `version_code`. O canal padrão é experimental.
+**Release oficial:** [Android Release](https://github.com/pethersonzada/mercavilo-mobile/actions/workflows/android-release.yml), acionado manualmente pela aba Actions. Selecione a branch `main`, informe `PUBLICAR`, escolha `experimental` ou `stable` e informe `version_name`, `version_code` e `approved_sha` (SHA completo da main aprovada). O canal padrão é experimental.
 
-**Antes de executar:** aprove o commit na main, configure a versão e o código em `app.json` e a mesma versão em `package.json` e `package-lock.json`. O canal experimental usa `X.Y.Z-beta.N`; o estável usa `X.Y.Z`. O código deve superar todos os APKs oficiais já publicados. Confirme a URL HTTPS em `RELEASE_API_URL`, os segredos de assinatura, a variável `ANDROID_CERT_SHA256` e `MERCAVILO_RELEASE_TOKEN` pertencente a `pethersonzada`.
+**Antes de executar:** aprove o commit na main, configure a versão e o código em `app.json` e a mesma versão em `package.json` e `package-lock.json`. O canal experimental usa `X.Y.Z-beta.N`; o estável usa `X.Y.Z`. O código deve superar todos os APKs oficiais já publicados. Confirme a URL HTTPS em `MERCAVILO_RELEASE_API_URL`, os segredos de assinatura, a variável `MERCAVILO_ANDROID_CERT_SHA256` e `MERCAVILO_RELEASE_TOKEN` pertencente a `pethersonzada`.
 
 **Executar:** o workflow exige a confirmação, a identidade do proprietário e a CI nativa e geral aprovada no mesmo commit; verifica os parâmetros, o versionCode histórico, a assinatura, o pacote e o checksum do APK antes de publicar uma tag inédita. A versão experimental é uma pré-release pública e não é oferecida aos usuários do atualizador estável. O canal estável mantém o mecanismo de atualização pelo app. Não criar tags manualmente para disparar publicação.
 
@@ -127,3 +127,13 @@ O workflow é acionado automaticamente quando `app.json` ou o próprio workflow 
 **Falha/recuperação:** não reutilizar tags publicadas, não substituir certificados nem reescrever histórico. Se a publicação falhar, diagnosticar os logs e o estado remoto antes de qualquer reexecução. Se já existir tag, o workflow recusa reutilizá-la. Corrigir por PR e publicar uma versão nova quando necessário. Não há rollback automático em aparelhos.
 
 **Política comum:** PRs para mudanças de workflow, secrets nunca nos logs, commits sem bots, autoria e committer conferidos como `pethersonzada`, e nenhuma publicação como efeito colateral de testes.
+
+### Cofre de assinatura e recuperação
+
+Preservar separadamente o keystore, alias, senhas, certificado SHA-256 e a evidência de compatibilidade com o APK anterior. A chave definitiva foi provisionada pelo proprietário no Windows; o procedimento de rotação da versão antiga deve ser homologado antes de publicar. O backup DPAPI local é vinculado à conta/máquina Windows e não substitui um backup portátil cifrado com senha independente. Nunca regenerar a chave para uma atualização comum. O `MERCAVILO_RELEASE_TOKEN` precisa pertencer ao proprietário e ser recuperável por reemissão controlada; o token histórico de manutenção não é necessário para publicar APKs. Variáveis de configuração não devem conter credenciais privadas.
+
+Comando de publicação real após CI nativa e geral aprovadas: `gh workflow run android-release.yml --ref main -f confirmation=PUBLICAR -f channel=stable -f version_name=<versao> -f version_code=<codigo> -f approved_sha=<sha-completo>`. Não usar o canal estável como teste. Testar a instalação e atualização interna em aparelho antes de declarar compatibilidade. Workflows pontuais de ajuste de dependências e diagnóstico Worklets ficam arquivados em `docs/ci-historico/`; não reexecutar publicadores históricos de dependências.
+
+## Credenciais e continuidade de publicação
+
+Consulte [o procedimento de credenciais e recuperação](docs/credenciais-e-publicacao.md) e [AGENTS.md](AGENTS.md) antes de publicar ou migrar nomes de Secrets/Variables. Referências legadas permanecem compatíveis durante a transição. Nenhuma troca de chave ou remoção de credenciais faz parte da padronização de nomes.

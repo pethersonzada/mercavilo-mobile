@@ -45,7 +45,7 @@ test('adds list and quantity columns without deleting existing items', async () 
 });
 
 test('does not repeat a completed migration', async () => {
-  getFirstAsync.mockResolvedValue({ user_version: 2 });
+  getFirstAsync.mockResolvedValue({ user_version: 3 });
   await applyMigrations(db);
   expect(withTransactionAsync).not.toHaveBeenCalled();
 });
@@ -58,6 +58,7 @@ test('does not recreate an existing list_id, quantity or unit column', async () 
       { name: 'quantity' },
       { name: 'unit' },
       { name: 'position' },
+      { name: 'selected_product_name' },
     ]);
   await applyMigrations(db);
   expect(execAsync.mock.calls.flat().join(' ')).not.toMatch(/ALTER TABLE/);
@@ -72,4 +73,14 @@ test('creates the items table on a fresh installation', async () => {
   expect(execAsync).toHaveBeenCalledWith(
     "INSERT OR IGNORE INTO shopping_lists (id, name) VALUES (1, 'Minha lista')",
   );
+});
+
+test('adds the selected product name column when upgrading from version two', async () => {
+  getFirstAsync.mockResolvedValue({ user_version: 2 });
+  getAllAsync.mockResolvedValue([{ name: 'id' }]);
+  await applyMigrations(db);
+  expect(execAsync).toHaveBeenCalledWith(
+    'ALTER TABLE shopping_items ADD COLUMN selected_product_name TEXT',
+  );
+  expect(execAsync).toHaveBeenCalledWith('PRAGMA user_version = 3');
 });

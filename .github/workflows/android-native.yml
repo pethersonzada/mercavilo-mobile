@@ -15,7 +15,7 @@ permissions:
 jobs:
   compilar-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 70
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
@@ -69,11 +69,16 @@ jobs:
           for abi in arm64-v8a armeabi-v7a x86_64; do
             grep -q "^lib/$abi/.*\.so$" /tmp/mercavilo-apk-files.txt
           done
+      - name: Compilar sucessor descartável para o teste de atualizações
+        run: |
+          mkdir -p apk-test
+          cp android/app/build/outputs/apk/release/app-release.apk apk-test/app-release.apk
+          bash scripts/preparar-apk-sucessor.sh "$PWD/apk-test/next-test.apk"
       - name: Publicar APK de teste como artefato do CI
         uses: actions/upload-artifact@v4
         with:
           name: mercavilo-android-teste
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: apk-test/
           if-no-files-found: error
           retention-days: 7
 
@@ -178,3 +183,70 @@ jobs:
             backend.log
           if-no-files-found: warn
           retention-days: 7
+
+  testar-migracao:
+    needs: compilar-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: mercavilo-android-teste
+          path: apk
+      - run: npm ci
+      - name: Assinar apenas para homologação com chave descartável
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          export KS_PASS=$(openssl rand -hex 32)
+          export KEY_PASS=$KS_PASS KEY_ALIAS=teste-rotacao
+          keytool -genkeypair -keystore "$tmp/teste.p12" -storetype PKCS12 -storepass:env KS_PASS -keypass:env KEY_PASS -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10 -dname CN=Teste >/dev/null 2>&1
+          keytool -exportcert -keystore "$tmp/teste.p12" -storepass:env KS_PASS -alias "$KEY_ALIAS" -file "$tmp/new.der" >/dev/null 2>&1
+          export CERT_SHA256=$(sha256sum "$tmp/new.der" | cut -d' ' -f1)
+          bash scripts/assinar-android.sh "$tmp/teste.p12" apk/app-release.apk apk/migracao.apk
+          bash scripts/assinar-android.sh "$tmp/teste.p12" apk/next-test.apk apk/proximo-teste.apk
+          gh release download v0.1.6 --repo "$GITHUB_REPOSITORY" --pattern mercavilo.apk --dir original
+          echo "29b96fc5759128885fdf6e732b3ee748c96a0ae74317bbe8f68393dd1d4d58c3  original/mercavilo.apk" | sha256sum -c
+      - name: Preparar KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Instalar versão oficial e testar rotação sem apagar seus dados
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: python3 scripts/android-migracao.py original/mercavilo.apk apk/migracao.apk "$(node -p "require('./app.json').expo.android.versionCode")"
+      - name: Homologar o atualizador interno via HTTPS controlado
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -writable-system
+          emulator-boot-timeout: 900
+          script: python3 scripts/android-atualizador-e2e.py original/mercavilo.apk apk/migracao.apk apk/proximo-teste.apk "$(node -p "require('./app.json').expo.version")" "$(node -p "require('./app.json').expo.android.versionCode")"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencias-teste-rotacao
+          path: artifacts/android-native/
+          if-no-files-found: warn

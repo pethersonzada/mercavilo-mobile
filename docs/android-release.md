@@ -1,12 +1,12 @@
 # Distribuição Android
 
-A publicação é acionada por tags vMAJOR.MINOR.PATCH. Antes de publicar, configure os secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_PASSWORD e ANDROID_KEY_ALIAS; configure as variáveis RELEASE_API_URL (HTTPS) e ANDROID_CERT_SHA256 (digest hexadecimal sem separadores do certificado de assinatura). Guarde a keystore e suas senhas em backup seguro fora do repositório. Nunca use a chave de debug para distribuição.
+A publicação é manual pelo workflow `Publicar Android` na main, com `confirmation=PUBLICAR`, `channel`, `version_name`, `version_code` e `approved_sha` completo. A tag é criada pelo workflow aprovado; não crie tags manualmente. Antes de publicar, configure os secrets MERCAVILO_ANDROID_KEYSTORE_BASE64, MERCAVILO_ANDROID_KEYSTORE_PASSWORD, MERCAVILO_ANDROID_KEY_PASSWORD e MERCAVILO_ANDROID_KEY_ALIAS; configure as variáveis MERCAVILO_RELEASE_API_URL (HTTPS) e MERCAVILO_ANDROID_CERT_SHA256 (digest hexadecimal sem separadores do certificado de assinatura). Guarde a keystore e suas senhas em backup seguro fora do repositório. Nunca use a chave de debug para distribuição.
 
 Atualize expo.version em app.json e version em package.json e package-lock.json, incremente android.versionCode a cada versão, valide o CI e crie a tag correspondente. O workflow publica mercavilo.apk e mercavilo.apk.sha256. Não reutilize tags nem códigos de versão. APKs de teste assinados com chave de debug não podem ser atualizados pela chave de distribuição. A instalação inicial da versão oficial deve ser planejada para evitar perda de dados.
 
-O workflow aceita `RELEASE_API_URL` vazia para distribuição offline. Quando informada, a URL deve usar HTTPS. O aplicativo já consulta a release estável mais recente no GitHub e instala pelo botão **Baixar e instalar**, verificando o SHA-256 antes de solicitar confirmação ao Android. A atualização preserva os dados locais somente se o APK novo tiver o mesmo identificador de pacote e certificado de assinatura da versão instalada. Nenhuma release é publicada por pushes comuns na main.
+O workflow de publicação exige `MERCAVILO_RELEASE_API_URL` HTTPS válida; o funcionamento offline do app é independente desse requisito. O aplicativo já consulta a release estável mais recente no GitHub e instala pelo botão **Baixar e instalar**, verificando o SHA-256 antes de solicitar confirmação ao Android. A atualização preserva os dados locais somente se o APK novo tiver o mesmo identificador de pacote e assinatura compatível com a instalação, incluindo rotação validada quando aplicável. Nenhuma release é publicada por pushes comuns na main.
 
-Não há URL remota padrão. Configure `RELEASE_API_URL` somente quando houver API HTTPS funcional acessível pelo celular. A versão offline mantém listas locais, mas não oferece catálogo remoto ou sincronização.
+Configure `MERCAVILO_RELEASE_API_URL` com a API HTTPS funcional acessível pelo celular. A versão offline mantém listas locais, mas não oferece catálogo remoto ou sincronização.
 
 ## APK temporário para teste em celular físico
 
@@ -22,6 +22,8 @@ A verificação `/health` ocorre no runner do GitHub, **não no aparelho**. Ela 
 
 ## Publicar versão detectável pelo atualizador interno
 
-A versão 0.1.7 só aparecerá dentro do Mercavilo após publicar a tag `v0.1.7` como **GitHub Release estável** com exatamente os arquivos `mercavilo.apk` e `mercavilo.apk.sha256`. Artefatos temporários do Actions não são detectados. A publicação exige CI aprovado, assinatura com keystore de distribuição, verificação de `ANDROID_CERT_SHA256` e token de publicação autenticado como `pethersonzada`. **Compare o certificado do APK 0.1.6 instalado com o novo antes de publicar**, pois o Android recusa atualização por certificado divergente. Não apague o app instalado para contornar esse erro: isso pode apagar listas locais.
+A versão 0.1.7 só aparecerá dentro do Mercavilo após publicar a tag `v0.1.7` como **GitHub Release estável** com exatamente os arquivos `mercavilo.apk` e `mercavilo.apk.sha256`. Artefatos temporários do Actions não são detectados. A publicação exige CI aprovado, assinatura com keystore de distribuição, verificação de `MERCAVILO_ANDROID_CERT_SHA256` e token de publicação autenticado como `pethersonzada`. **Compare o certificado do APK 0.1.6 instalado com o novo antes de publicar**, pois o Android recusa atualização por certificado divergente. Não apague o app instalado para contornar esse erro: isso pode apagar listas locais.
 
 O workflow de release executa somente ao receber tag `v*`; nenhum push normal publica automaticamente. Não crie nem mova a tag até confirmar a assinatura, os secrets e o resultado da compilação. Após publicar, abra **Ajustes > Buscar atualizações > Baixar e instalar** no Mercavilo 0.1.6, confirme o instalador do Android e valide a permanência das listas.
+
+Para a migração de Secrets/Variables, consulte [o procedimento atualizado](credenciais-e-publicacao.md). Manter os valores e escopos originais; os nomes antigos permanecem fallback temporário.
