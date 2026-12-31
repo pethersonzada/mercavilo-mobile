@@ -40,9 +40,16 @@ def add_item(name):
 
 
 def assert_checked(name, checked):
-    wait_for("Escolher produto para " + name)
-    match = next((n for n in nodes() if n.get("content-desc") == name and n.get("checkable") == "true"), None)
-    assert match is not None and match.get("checked") == str(checked).lower(), f"Marcação perdida: {name}"
+    # Itens comprados ficam abaixo da seção "Falta comprar"; no emulador
+    # a árvore de acessibilidade contém apenas elementos visíveis.
+    matches = wait_for("Escolher produto para " + name, scroll=True)
+    match = next(
+        (n for n in matches if n.get("content-desc") == name and n.get("checkable") == "true"),
+        None,
+    )
+    assert match is not None and match.get("checked") == str(checked).lower(), (
+        f"Marcação perdida: {name}"
+    )
 
 
 def version_code():

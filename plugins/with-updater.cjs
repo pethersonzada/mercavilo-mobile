@@ -25,8 +25,7 @@ module.exports = function withUpdater(config) {
     // Não conceder ao certificado antigo a capacidade de autorizar permissões novas.
     manifest.$['xmlns:tools'] = 'http://schemas.android.com/tools';
     const declarations = (manifest.permission ??= []);
-    const receiverPermission =
-      'br.com.mercavilo.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION';
+    const receiverPermission = 'br.com.mercavilo.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION';
     if (!declarations.some((p) => p.$['android:name'] === receiverPermission)) {
       declarations.push({
         $: { 'android:name': receiverPermission, 'tools:node': 'remove' },
