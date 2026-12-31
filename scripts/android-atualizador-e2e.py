@@ -146,17 +146,35 @@ def fixture_server(fixture):
             thread.join()
 
 
+def wait_emulator_ready(timeout=180, root=False):
+    deadline = time.monotonic() + timeout
+    last_error = None
+    while time.monotonic() < deadline:
+        try:
+            adb("wait-for-device", timeout=15)
+            assert adb("shell", "getprop", "ro.kernel.qemu").strip() == "1", "Somente emulador autorizado"
+            assert adb("shell", "getprop", "ro.build.version.sdk").strip() == "33", "Fixture exige API 33"
+            if adb("shell", "getprop", "sys.boot_completed").strip() == "1":
+                if not root or adb("shell", "id", "-u").strip() == "0":
+                    return
+        except (subprocess.SubprocessError, OSError) as error:
+            last_error = error
+        time.sleep(3)
+    raise AssertionError(f"Emulador não ficou pronto (root={root})") from last_error
+
+
 def trust_only_on_emulator(ca):
-    assert adb("shell", "getprop", "ro.kernel.qemu").strip() == "1", "Somente emulador autorizado"
-    assert adb("shell", "getprop", "ro.build.version.sdk").strip() == "33", "Fixture exige API 33"
+    wait_emulator_ready()
     adb("root")
-    adb("wait-for-device")
-    # A imagem API 33 usa os certificados do sistema em /system/etc/security/cacerts.
-    # O runner precisa iniciar o emulador com -writable-system.
-    adb("remount", "-R", timeout=120)
-    adb("wait-for-device", timeout=120)
+    wait_emulator_ready(root=True)
+    # Sequência explícita do AOSP: -R reinicia adbd e perde o transporte
+    # antes de devolver o resultado. Só avançamos após o boot completo.
+    adb("disable-verity", timeout=120)
+    adb("reboot", timeout=120)
+    time.sleep(5)
+    wait_emulator_ready()
     adb("root")
-    adb("wait-for-device", timeout=120)
+    wait_emulator_ready(root=True)
     adb("remount", timeout=120)
     name = subprocess.check_output(["openssl", "x509", "-subject_hash_old", "-in", str(ca), "-noout"], text=True).strip()
     assert re.fullmatch(r"[0-9a-f]{8}", name)
@@ -169,14 +187,14 @@ def trust_only_on_emulator(ca):
     # Reiniciar o framework para recarregar os certificados, sem afetar dados do app.
     adb("shell", "stop")
     adb("shell", "start")
-    deadline = time.monotonic() + 120
+    deadline = time.monotonic() + 180
     while time.monotonic() < deadline:
-        if adb("shell", "getprop", "sys.boot_completed").strip() == "1":
-            try:
+        try:
+            if adb("shell", "getprop", "sys.boot_completed").strip() == "1":
                 nodes()
                 return
-            except Exception:
-                pass
+        except (subprocess.SubprocessError, OSError, ValueError):
+            pass
         time.sleep(3)
     raise AssertionError("Framework Android não reiniciou")
 
