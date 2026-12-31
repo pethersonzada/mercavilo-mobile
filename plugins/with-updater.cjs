@@ -18,6 +18,20 @@ module.exports = function withUpdater(config) {
   });
   config = withAndroidManifest(config, (config) => {
     const manifest = config.modResults.manifest;
+    // AndroidX injeta uma permissão própria cujo nome coincide com o da 0.1.6.
+    // Durante a rotação de certificado o PackageManager considera o dono antigo
+    // distinto e rejeita a nova instalação com INSTALL_FAILED_DUPLICATE_PERMISSION.
+    // Remover apenas a declaração herdada evita reivindicar a permissão antiga.
+    // Não conceder ao certificado antigo a capacidade de autorizar permissões novas.
+    manifest.$['xmlns:tools'] = 'http://schemas.android.com/tools';
+    const declarations = (manifest.permission ??= []);
+    const receiverPermission =
+      'br.com.mercavilo.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION';
+    if (!declarations.some((p) => p.$['android:name'] === receiverPermission)) {
+      declarations.push({
+        $: { 'android:name': receiverPermission, 'tools:node': 'remove' },
+      });
+    }
     const permissions = (manifest['uses-permission'] ??= []);
     if (
       !permissions.some(
