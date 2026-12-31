@@ -33,3 +33,17 @@ disponibilidade futura do GitHub; o workflow verifica novamente os bytes
 publicados. O fingerprint antigo é exclusivamente um ancestral da linhagem;
 a permissão de rollback e permissões de assinatura antigas são revogadas.
 A chave definitiva precisa permanecer fixa.
+
+## Critérios para liberar a versão 0.1.7
+
+A integração de código na `main` não autoriza publicação. Antes da release,
+exigir: CI JavaScript aprovado; build Android e teste de inicialização aprovados;
+instalação 0.1.6 → 0.1.7 sem desinstalar; itens comprados e pendentes íntegros;
+segundo upgrade e rejeição de checksum incorreto pelo atualizador interno;
+chave privada exclusiva provisionada, com backup cifrado recuperável e certificado
+conferido; APK publicado com SHA-256 verificável. Se qualquer etapa falhar,
+interromper a publicação e registrar evidências na issue #61.
+
+Nunca gerar uma segunda chave por conveniência após distribuir a primeira release
+com a chave exclusiva. Se a chave privada se perder, bloquear novas publicações
+até recuperar o backup ou definir um procedimento de migração explicitamente aprovado.

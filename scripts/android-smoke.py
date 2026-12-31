@@ -18,10 +18,38 @@ def adb(*args: str, timeout: int = 45) -> str:
         ["adb", *args], check=True, capture_output=True, text=True, timeout=timeout
     ).stdout
 
+def launch_app() -> None:
+    # Resolver a atividade real evita depender do Monkey durante o boot do framework.
+    deadline = time.monotonic() + 90
+    last_error = None
+    while time.monotonic() < deadline:
+        try:
+            component = adb("shell", "cmd", "package", "resolve-activity", "--brief",
+                            "-a", "android.intent.action.MAIN", "-c",
+                            "android.intent.category.LAUNCHER", PACKAGE).strip().splitlines()[-1]
+            if not component.startswith(PACKAGE + "/"):
+                raise ValueError(f"Atividade indisponível: {component}")
+            result = adb("shell", "am", "start", "-W", "-n", component)
+            if "Status: ok" not in result:
+                raise ValueError(result)
+            return
+        except (subprocess.SubprocessError, ValueError, IndexError) as error:
+            last_error = error
+            print(f"Inicialização ainda indisponível: {error}", flush=True)
+        time.sleep(3)
+    raise AssertionError("Não foi possível iniciar a atividade Android") from last_error
+
+
 def nodes() -> list[dict[str, str]]:
-    adb("shell", "uiautomator", "dump", "/sdcard/mercavilo-window.xml")
-    xml = adb("exec-out", "cat", "/sdcard/mercavilo-window.xml")
-    return [node.attrib for node in ElementTree.fromstring(xml).iter("node")]
+    path = "/sdcard/mercavilo-window.xml"
+    # Nunca reutilizar o XML de uma tela anterior se o dump falhar.
+    adb("shell", "rm", "-f", path)
+    adb("shell", "uiautomator", "dump", path)
+    xml = adb("exec-out", "cat", path)
+    result = [node.attrib for node in ElementTree.fromstring(xml).iter("node")]
+    if not result:
+        raise ElementTree.ParseError("Árvore de acessibilidade vazia")
+    return result
 
 def matches(node: dict[str, str], expected: str) -> bool:
     return any(expected in node.get(key, "") for key in ("text", "content-desc"))
@@ -67,12 +95,15 @@ def tap_tab(label: str, test_id: str) -> None:
     adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
     print(f"ABRIU ABA: {label}", flush=True)
 
-def scroll_down() -> None:
+def scroll_down(reverse: bool = False) -> None:
     sizes = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
     assert sizes, "Resolução Android indisponível"
     width, height = map(int, sizes[-1])
     x = str(width // 2)
-    adb("shell", "input", "swipe", x, str(height * 3 // 4), x, str(height // 3), "450")
+    start, end = height * 3 // 4, height // 3
+    if reverse:
+        start, end = end, start
+    adb("shell", "input", "swipe", x, str(start), x, str(end), "450")
 
 def tap_button(label: str) -> None:
     selected = next((n for n in nodes() if n.get("text") == label or label in n.get("content-desc", "")), None)
@@ -100,12 +131,13 @@ def main() -> None:
     print("Instalando APK Android compilado pelo Gradle", flush=True)
     adb("install", "-r", "apk/app-release.apk", timeout=150)
     adb("shell", "am", "force-stop", PACKAGE)
-    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    launch_app()
     try:
         wait_for("Olá, vamos às compras?", limit=120)
     except AssertionError:
         print("Estado do pacote:", adb("shell", "dumpsys", "package", PACKAGE)[-2500:], flush=True)
-        print("Processos do aplicativo:", adb("shell", "pidof", PACKAGE), flush=True)
+        process = subprocess.run(["adb", "shell", "pidof", PACKAGE], capture_output=True, text=True, check=False)
+        print("Processos do aplicativo:", process.stdout.strip() or "nenhum", flush=True)
         raise
     screenshot("inicio")
     # O painel de infraestrutura pode ficar fora da área visível na tela inicial.
@@ -116,6 +148,25 @@ def main() -> None:
     wait_for("Banco no aparelho: Disponível", limit=100, scroll=True)
     wait_for("Backend: Disponível", limit=60, scroll=True)
     screenshot("infraestrutura")
+    for _ in range(3):
+        scroll_down(reverse=True)
+    tap_button("Aparência")
+    wait_for("Prévia da aparência", limit=25)
+    tap_button("Escuro")
+    tap_button("Esmeralda")
+    screenshot("aparencia-escura")
+    for _ in range(3):
+        scroll_down(reverse=True)
+    tap_button("Sistema")
+    tap_button("Floresta")
+    screenshot("aparencia")
+    adb("shell", "input", "keyevent", "4")
+    wait_for("Ajustes", limit=25)
+    tap_button("Atualizações")
+    wait_for("Preferências de atualização", limit=30)
+    screenshot("atualizacoes")
+    adb("shell", "input", "keyevent", "4")
+    wait_for("Ajustes", limit=25)
     tap_tab("Início", "tab-inicio")
     wait_for("Olá, vamos às compras?", limit=30)
     for label, test_id, expected, picture in (
@@ -140,12 +191,16 @@ def main() -> None:
     else:
         raise AssertionError("NestJS ainda responde após desligamento")
 
+    # Validar também o início a frio sem API: a tela de ajustes retorna
+    # com o diagnóstico recolhido, mesmo que o painel anterior estivesse
+    # aberto fora da área visível.
+    adb("shell", "am", "force-stop", PACKAGE)
+    launch_app()
+    wait_for("Olá, vamos às compras?", limit=90)
     tap_tab("Ajustes", "tab-configuracoes")
-    # A aba pode preservar a tela de diagnóstico ao retornar.
-    current = nodes()
-    if any(matches(n, "Personalize sua experiência no Mercavilo.") for n in current):
-        tap_button("Diagnóstico e conectividade")
-    wait_for("Verificar novamente", limit=30, scroll=True)
+    wait_for("Personalize sua experiência no Mercavilo.", limit=30)
+    tap_button("Diagnóstico e conectividade")
+    wait_for("Verificar novamente", limit=45, scroll=True)
     tap_button("Verificar novamente")
     wait_for("Backend: Indisponível", limit=45, scroll=True)
     wait_for("Banco no aparelho: Disponível", limit=30, scroll=True)

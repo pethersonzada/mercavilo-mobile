@@ -22,7 +22,7 @@ import { updateShoppingItemQuantity } from '../../src/features/lists/quantities'
 import { moveShoppingItem } from '../../src/features/lists/reorder';
 
 export default function ListsScreen() {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const router = useRouter();
   const [items, setItems] = useState<ShoppingItem[]>([]);
   const reloadSequence = useRef(0);
@@ -193,9 +193,7 @@ export default function ListsScreen() {
           ]}
         >
           {item.checked && (
-            <AppText
-              style={{ color: isDark ? '#102518' : '#FFFFFF', fontSize: 13, fontWeight: '800' }}
-            >
+            <AppText style={{ color: colors.onPrimary, fontSize: 13, fontWeight: '800' }}>
               ✓
             </AppText>
           )}
@@ -433,7 +431,7 @@ export default function ListsScreen() {
         >
           <AppText
             style={{
-              color: name.trim() ? (isDark ? '#102518' : '#FFFFFF') : colors.primary,
+              color: name.trim() ? colors.onPrimary : colors.primary,
               fontSize: 24,
               fontWeight: '700',
             }}

@@ -4,9 +4,12 @@ set -euo pipefail
 umask 077
 : "${ANDROID_HOME:?}" "${KS_PASS:?}" "${KEY_PASS:?}" "${KEY_ALIAS:?}" "${CERT_SHA256:?}"
 [[ $# -eq 3 ]] || { echo "Uso: assinar-android.sh KEYSTORE APK_ENTRADA APK_SAIDA"; exit 2; }
+[[ "$CERT_SHA256" =~ ^[[:xdigit:]]{64}$ ]] || { echo "CERT_SHA256 inválido" >&2; exit 2; }
+[[ -s "$1" && -s "$2" ]] || { echo "Keystore ou APK de entrada ausente ou vazio" >&2; exit 2; }
 ks=$1
 input=$2
 output=$3
+[[ "$(realpath -m "$input")" != "$(realpath -m "$output")" ]] || { echo "APK de saída deve ser diferente da entrada" >&2; exit 2; }
 tools=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
 aapt="$(dirname "$tools")/aapt"
 old_cert=fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c

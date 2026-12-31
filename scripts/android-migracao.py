@@ -24,7 +24,7 @@ def tap_exact(label):
 
 def open_lists():
     adb("shell", "am", "force-stop", PACKAGE)
-    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    smoke.launch_app()
     wait_for("Olá, vamos às compras?", limit=120)
     smoke.tap_tab("Listas", "tab-listas")
     wait_for("Minha lista")
@@ -42,11 +42,26 @@ def add_item(name):
 def assert_checked(name, checked):
     # Itens comprados ficam abaixo da seção "Falta comprar"; no emulador
     # a árvore de acessibilidade contém apenas elementos visíveis.
-    matches = wait_for("Escolher produto para " + name, scroll=True)
-    match = next(
-        (n for n in matches if n.get("content-desc") == name and n.get("checkable") == "true"),
-        None,
-    )
+    # Voltar ao topo antes de procurar evita depender da posição deixada
+    # pela verificação anterior, especialmente após reabrir o aplicativo.
+    size = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
+    assert size, "Resolução Android indisponível"
+    width, height = map(int, size[-1])
+    for _ in range(5):
+        adb("shell", "input", "swipe", str(width // 2), str(height // 4),
+            str(width // 2), str(height * 3 // 4), "250")
+    match = None
+    for _ in range(12):
+        visible = nodes()
+        match = next(
+            (n for n in visible if n.get("content-desc") == name
+             and n.get("checkable") == "true"),
+            None,
+        )
+        if match is not None:
+            break
+        smoke.scroll_down()
+        time.sleep(0.4)
     assert match is not None and match.get("checked") == str(checked).lower(), (
         f"Marcação perdida: {name}"
     )
@@ -54,7 +69,9 @@ def assert_checked(name, checked):
 
 def version_code():
     dump = adb("shell", "dumpsys", "package", PACKAGE)
-    return int(re.search(r"\bversionCode=(\d+)", dump).group(1))
+    found = re.search(r"\bversionCode=(\d+)", dump)
+    assert found is not None, "Android não informou versionCode do aplicativo"
+    return int(found.group(1))
 
 
 def install(path, code, replace=False):
@@ -73,6 +90,7 @@ def install(path, code, replace=False):
 def main():
     old, candidate, code = sys.argv[1:4]
     code = int(code)
+    assert code > 7, "Atualização deve superar o versionCode oficial 7"
     assert "package:" + PACKAGE not in adb("shell", "pm", "list", "packages", PACKAGE)
     install(old, 7)
     add_item("ArrozMigracao")
@@ -102,4 +120,7 @@ if __name__ == "__main__":
     try:
         main()
     finally:
-        screenshot("estado-final-migracao")
+        try:
+            screenshot("estado-final-migracao")
+        except (OSError, subprocess.SubprocessError) as error:
+            print("Captura final indisponível:", error, flush=True)

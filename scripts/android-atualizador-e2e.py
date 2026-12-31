@@ -19,6 +19,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from xml.etree import ElementTree
 
 spec = importlib.util.spec_from_file_location("migration", Path(__file__).with_name("android-migracao.py"))
 migration = importlib.util.module_from_spec(spec)
@@ -60,7 +61,8 @@ class Fixture:
     def __init__(self, tls, version, apk):
         self.tls = tls
         self.version = version
-        self.apk = Path(apk).resolve()
+        self.apk = Path(apk).resolve(strict=True)
+        assert self.apk.is_file(), "O artefato do teste precisa ser um arquivo"
         self.requests = []
         self.corrupt_checksum = False
 
@@ -89,6 +91,7 @@ class Origin(http.server.BaseHTTPRequestHandler):
         host = self.headers.get("Host", "").split(":")[0].lower()
         status, mime, body = fixture.route(host, self.path)
         fixture.requests.append((host, self.path, status))
+        print(f"HTTPS fixture: {host} {self.path} -> {status}", flush=True)
         self.send_response(status)
         if status == 302:
             self.send_header("Location", body)
@@ -145,17 +148,35 @@ def fixture_server(fixture):
             thread.join()
 
 
+def wait_emulator_ready(timeout=180, root=False):
+    deadline = time.monotonic() + timeout
+    last_error = None
+    while time.monotonic() < deadline:
+        try:
+            adb("wait-for-device", timeout=15)
+            assert adb("shell", "getprop", "ro.kernel.qemu").strip() == "1", "Somente emulador autorizado"
+            assert adb("shell", "getprop", "ro.build.version.sdk").strip() == "33", "Fixture exige API 33"
+            if adb("shell", "getprop", "sys.boot_completed").strip() == "1":
+                if not root or adb("shell", "id", "-u").strip() == "0":
+                    return
+        except (subprocess.SubprocessError, OSError) as error:
+            last_error = error
+        time.sleep(3)
+    raise AssertionError(f"Emulador não ficou pronto (root={root})") from last_error
+
+
 def trust_only_on_emulator(ca):
-    assert adb("shell", "getprop", "ro.kernel.qemu").strip() == "1", "Somente emulador autorizado"
-    assert adb("shell", "getprop", "ro.build.version.sdk").strip() == "33", "Fixture exige API 33"
+    wait_emulator_ready()
     adb("root")
-    adb("wait-for-device")
-    # A imagem API 33 usa os certificados do sistema em /system/etc/security/cacerts.
-    # O runner precisa iniciar o emulador com -writable-system.
-    adb("remount", "-R", timeout=120)
-    adb("wait-for-device", timeout=120)
+    wait_emulator_ready(root=True)
+    # Sequência explícita do AOSP: -R reinicia adbd e perde o transporte
+    # antes de devolver o resultado. Só avançamos após o boot completo.
+    adb("disable-verity", timeout=120)
+    adb("reboot", timeout=120)
+    time.sleep(5)
+    wait_emulator_ready()
     adb("root")
-    adb("wait-for-device", timeout=120)
+    wait_emulator_ready(root=True)
     adb("remount", timeout=120)
     name = subprocess.check_output(["openssl", "x509", "-subject_hash_old", "-in", str(ca), "-noout"], text=True).strip()
     assert re.fullmatch(r"[0-9a-f]{8}", name)
@@ -168,14 +189,17 @@ def trust_only_on_emulator(ca):
     # Reiniciar o framework para recarregar os certificados, sem afetar dados do app.
     adb("shell", "stop")
     adb("shell", "start")
-    deadline = time.monotonic() + 120
+    wait_framework_ready()
+
+
+def wait_framework_ready(timeout=180):
+    deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        if adb("shell", "getprop", "sys.boot_completed").strip() == "1":
-            try:
-                nodes()
+        try:
+            if adb("shell", "getprop", "sys.boot_completed").strip() == "1" and nodes():
                 return
-            except Exception:
-                pass
+        except (subprocess.SubprocessError, OSError, ValueError, ElementTree.ParseError) as error:
+            print(f"Framework ainda indisponível: {error}", flush=True)
         time.sleep(3)
     raise AssertionError("Framework Android não reiniciou")
 
@@ -195,9 +219,40 @@ def tap_one(labels, timeout=80):
     return False
 
 
+def open_update_settings():
+    smoke = migration.smoke
+    # Reiniciar a partir da tela inicial elimina teclado e foco residual da lista.
+    adb("shell", "am", "force-stop", PACKAGE)
+    smoke.launch_app()
+    wait_for("Olá, vamos às compras?", limit=120)
+    for attempt in range(3):
+        smoke.tap_tab("Ajustes", "tab-configuracoes")
+        try:
+            wait_for("Personalize sua experiência no Mercavilo.", limit=15)
+            break
+        except AssertionError:
+            if attempt == 2:
+                raise
+    if migration.version_code() > 7:
+        smoke.tap_button("Atualizações")
+        wait_for("Preferências de atualização", limit=30)
+
+
+def confirm_installation(code, timeout=180):
+    # Android pode concluir a atualização sem apresentar outro botão de confirmação.
+    # O versionCode real é obrigatório em ambos os caminhos.
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if migration.version_code() == code:
+            return True
+        if tap_one({"update", "install", "atualizar", "instalar"}, timeout=5):
+            return True
+    return migration.version_code() == code
+
+
 def update(fixture, code, permission=False):
     smoke = migration.smoke
-    smoke.tap_tab("Ajustes", "tab-configuracoes")
+    open_update_settings()
     wait_for("Versão " + fixture.version + " disponível.", limit=90, scroll=True)
     smoke.tap_button("Baixar e instalar")
     if permission:
@@ -206,7 +261,15 @@ def update(fixture, code, permission=False):
         wait_for("Baixar e instalar", scroll=True)
         smoke.tap_button("Baixar e instalar")
     # Apenas a interface do Android confirma a instalação. Não há adb install -r aqui.
-    assert tap_one({"update", "install", "atualizar", "instalar"}, timeout=180), "Instalador Android não apareceu"
+    if not confirm_installation(code):
+        print(f"versionCode esperado: {code}; instalado: {migration.version_code()}", flush=True)
+        print("Pacote instalado:", adb("shell", "dumpsys", "package", PACKAGE), flush=True)
+        print("Requisições HTTPS da atualização:", fixture.requests, flush=True)
+        print("Interface final:", [(n.get("text"), n.get("content-desc"), n.get("package")) for n in nodes()], flush=True)
+        print("Atividade Android:", adb("shell", "dumpsys", "activity", "activities")[-12000:], flush=True)
+        print("Log Android:", adb("logcat", "-d", "-t", "500")[-24000:], flush=True)
+        screenshot("falha-instalador")
+        raise AssertionError("Instalador Android não apareceu; consulte interface e requisições HTTPS")
     deadline = time.monotonic() + 150
     while time.monotonic() < deadline:
         if migration.version_code() == code:
@@ -223,6 +286,9 @@ def update(fixture, code, permission=False):
 def main():
     old, candidate, successor, version, code = sys.argv[1:]
     code = int(code)
+    assert code > 7, "Versão de destino deve superar a 0.1.6"
+    for apk in (old, candidate, successor):
+        assert Path(apk).is_file() and Path(apk).stat().st_size > 0, f"APK ausente ou vazio: {apk}"
     assert re.fullmatch(r"\d+\.\d+\.\d+", version), "Homologação exige versão estável"
     major, minor, patch = map(int, version.split("."))
     with tempfile.TemporaryDirectory() as tmp:
@@ -247,7 +313,7 @@ def main():
                 fixture.apk = Path(successor).resolve()
                 fixture.requests.clear()
                 fixture.corrupt_checksum = True
-                migration.smoke.tap_tab("Ajustes", "tab-configuracoes")
+                open_update_settings()
                 wait_for("Versão " + fixture.version + " disponível.", limit=90, scroll=True)
                 migration.smoke.tap_button("Baixar e instalar")
                 wait_for("Integridade do APK inválida.", limit=180, scroll=True)
@@ -255,6 +321,7 @@ def main():
                 screenshot("checksum-rejeitado")
                 fixture.corrupt_checksum = False
                 fixture.requests.clear()
+                adb("shell", "input", "keyevent", "4")
                 migration.open_lists()
                 update(fixture, code + 1)
                 migration.assert_checked("ArrozMigracao", True)

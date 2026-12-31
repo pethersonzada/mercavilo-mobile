@@ -17,3 +17,13 @@ JS
 npx expo prebuild --platform android --no-install
 (cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2)
 cp android/app/build/outputs/apk/release/app-release.apk "$output"
+# Conferir o manifesto compilado, não apenas a configuração Expo.
+aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+expected_code=$(node -p "require('./app.json').expo.android.versionCode")
+expected_name=$(node -p "require('./app.json').expo.version")
+badging=$("$aapt" dump badging "$output")
+package_line=$(printf '%s\n' "$badging" | grep '^package:')
+echo "$package_line"
+[[ "$package_line" == *"name='br.com.mercavilo.mobile'"* &&
+   "$package_line" == *"versionCode='$expected_code'"* &&
+   "$package_line" == *"versionName='$expected_name'"* ]]
