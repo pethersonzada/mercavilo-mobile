@@ -117,6 +117,21 @@ def main() -> None:
     wait_for("Banco no aparelho: Disponível", limit=100, scroll=True)
     wait_for("Backend: Disponível", limit=60, scroll=True)
     screenshot("infraestrutura")
+    tap_button("Aparência")
+    wait_for("Prévia da aparência", limit=25)
+    tap_button("Escuro")
+    tap_button("Esmeralda")
+    screenshot("aparencia-escura")
+    tap_button("Sistema")
+    tap_button("Floresta")
+    screenshot("aparencia")
+    adb("shell", "input", "keyevent", "4")
+    wait_for("Ajustes", limit=25)
+    tap_button("Atualizações")
+    wait_for("Preferências de atualização", limit=30)
+    screenshot("atualizacoes")
+    adb("shell", "input", "keyevent", "4")
+    wait_for("Ajustes", limit=25)
     tap_tab("Início", "tab-inicio")
     wait_for("Olá, vamos às compras?", limit=30)
     for label, test_id, expected, picture in (
@@ -144,7 +159,7 @@ def main() -> None:
     tap_tab("Ajustes", "tab-configuracoes")
     # A aba pode preservar a tela de diagnóstico ao retornar.
     current = nodes()
-    if any(matches(n, "Personalize sua experiência no Mercavilo.") for n in current):
+    if not any(matches(n, "Verificar novamente") for n in current):
         tap_button("Diagnóstico e conectividade")
     wait_for("Verificar novamente", limit=30, scroll=True)
     tap_button("Verificar novamente")

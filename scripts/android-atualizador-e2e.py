@@ -199,6 +199,8 @@ def tap_one(labels, timeout=80):
 def update(fixture, code, permission=False):
     smoke = migration.smoke
     smoke.tap_tab("Ajustes", "tab-configuracoes")
+    if migration.version_code() > 7:
+        smoke.tap_button("Atualizações")
     wait_for("Versão " + fixture.version + " disponível.", limit=90, scroll=True)
     smoke.tap_button("Baixar e instalar")
     if permission:
@@ -252,6 +254,7 @@ def main():
                 fixture.requests.clear()
                 fixture.corrupt_checksum = True
                 migration.smoke.tap_tab("Ajustes", "tab-configuracoes")
+                migration.smoke.tap_button("Atualizações")
                 wait_for("Versão " + fixture.version + " disponível.", limit=90, scroll=True)
                 migration.smoke.tap_button("Baixar e instalar")
                 wait_for("Integridade do APK inválida.", limit=180, scroll=True)
@@ -259,6 +262,7 @@ def main():
                 screenshot("checksum-rejeitado")
                 fixture.corrupt_checksum = False
                 fixture.requests.clear()
+                adb("shell", "input", "keyevent", "4")
                 migration.open_lists()
                 update(fixture, code + 1)
                 migration.assert_checked("ArrozMigracao", True)
