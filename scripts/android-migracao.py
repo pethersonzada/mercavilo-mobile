@@ -88,6 +88,7 @@ def install(path, code, replace=False):
 def main():
     old, candidate, code = sys.argv[1:4]
     code = int(code)
+    assert code > 7, "Atualização deve superar o versionCode oficial 7"
     assert "package:" + PACKAGE not in adb("shell", "pm", "list", "packages", PACKAGE)
     install(old, 7)
     add_item("ArrozMigracao")
