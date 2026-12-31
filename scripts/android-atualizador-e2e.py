@@ -91,6 +91,7 @@ class Origin(http.server.BaseHTTPRequestHandler):
         host = self.headers.get("Host", "").split(":")[0].lower()
         status, mime, body = fixture.route(host, self.path)
         fixture.requests.append((host, self.path, status))
+        print(f"HTTPS fixture: {host} {self.path} -> {status}", flush=True)
         self.send_response(status)
         if status == 302:
             self.send_header("Location", body)
@@ -248,7 +249,13 @@ def update(fixture, code, permission=False):
         wait_for("Baixar e instalar", scroll=True)
         smoke.tap_button("Baixar e instalar")
     # Apenas a interface do Android confirma a instalação. Não há adb install -r aqui.
-    assert tap_one({"update", "install", "atualizar", "instalar"}, timeout=180), "Instalador Android não apareceu"
+    if not tap_one({"update", "install", "atualizar", "instalar"}, timeout=180):
+        print("Requisições HTTPS da atualização:", fixture.requests, flush=True)
+        print("Interface final:", [(n.get("text"), n.get("content-desc"), n.get("package")) for n in nodes()], flush=True)
+        print("Atividade Android:", adb("shell", "dumpsys", "activity", "activities")[-12000:], flush=True)
+        print("Log Android:", adb("logcat", "-d", "-t", "500")[-24000:], flush=True)
+        screenshot("falha-instalador")
+        raise AssertionError("Instalador Android não apareceu; consulte interface e requisições HTTPS")
     deadline = time.monotonic() + 150
     while time.monotonic() < deadline:
         if migration.version_code() == code:
