@@ -69,7 +69,9 @@ def assert_checked(name, checked):
 
 def version_code():
     dump = adb("shell", "dumpsys", "package", PACKAGE)
-    return int(re.search(r"\bversionCode=(\d+)", dump).group(1))
+    found = re.search(r"\bversionCode=(\d+)", dump)
+    assert found is not None, "Android não informou versionCode do aplicativo"
+    return int(found.group(1))
 
 
 def install(path, code, replace=False):
