@@ -19,6 +19,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from xml.etree import ElementTree
 
 spec = importlib.util.spec_from_file_location("migration", Path(__file__).with_name("android-migracao.py"))
 migration = importlib.util.module_from_spec(spec)
@@ -187,14 +188,17 @@ def trust_only_on_emulator(ca):
     # Reiniciar o framework para recarregar os certificados, sem afetar dados do app.
     adb("shell", "stop")
     adb("shell", "start")
-    deadline = time.monotonic() + 180
+    wait_framework_ready()
+
+
+def wait_framework_ready(timeout=180):
+    deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
-            if adb("shell", "getprop", "sys.boot_completed").strip() == "1":
-                nodes()
+            if adb("shell", "getprop", "sys.boot_completed").strip() == "1" and nodes():
                 return
-        except (subprocess.SubprocessError, OSError, ValueError):
-            pass
+        except (subprocess.SubprocessError, OSError, ValueError, ElementTree.ParseError) as error:
+            print(f"Framework ainda indisponível: {error}", flush=True)
         time.sleep(3)
     raise AssertionError("Framework Android não reiniciou")
 

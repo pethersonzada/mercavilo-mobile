@@ -19,9 +19,15 @@ def adb(*args: str, timeout: int = 45) -> str:
     ).stdout
 
 def nodes() -> list[dict[str, str]]:
-    adb("shell", "uiautomator", "dump", "/sdcard/mercavilo-window.xml")
-    xml = adb("exec-out", "cat", "/sdcard/mercavilo-window.xml")
-    return [node.attrib for node in ElementTree.fromstring(xml).iter("node")]
+    path = "/sdcard/mercavilo-window.xml"
+    # Nunca reutilizar o XML de uma tela anterior se o dump falhar.
+    adb("shell", "rm", "-f", path)
+    adb("shell", "uiautomator", "dump", path)
+    xml = adb("exec-out", "cat", path)
+    result = [node.attrib for node in ElementTree.fromstring(xml).iter("node")]
+    if not result:
+        raise ElementTree.ParseError("Árvore de acessibilidade vazia")
+    return result
 
 def matches(node: dict[str, str], expected: str) -> bool:
     return any(expected in node.get(key, "") for key in ("text", "content-desc"))
@@ -163,12 +169,16 @@ def main() -> None:
     else:
         raise AssertionError("NestJS ainda responde após desligamento")
 
+    # Validar também o início a frio sem API: a tela de ajustes retorna
+    # com o diagnóstico recolhido, mesmo que o painel anterior estivesse
+    # aberto fora da área visível.
+    adb("shell", "am", "force-stop", PACKAGE)
+    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    wait_for("Olá, vamos às compras?", limit=90)
     tap_tab("Ajustes", "tab-configuracoes")
-    # A aba pode preservar a tela de diagnóstico ao retornar.
-    current = nodes()
-    if not any(matches(n, "Verificar novamente") for n in current):
-        tap_button("Diagnóstico e conectividade")
-    wait_for("Verificar novamente", limit=30, scroll=True)
+    wait_for("Personalize sua experiência no Mercavilo.", limit=30)
+    tap_button("Diagnóstico e conectividade")
+    wait_for("Verificar novamente", limit=45, scroll=True)
     tap_button("Verificar novamente")
     wait_for("Backend: Indisponível", limit=45, scroll=True)
     wait_for("Banco no aparelho: Disponível", limit=30, scroll=True)
