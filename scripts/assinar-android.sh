@@ -9,6 +9,7 @@ umask 077
 ks=$1
 input=$2
 output=$3
+[[ "$(realpath -m "$input")" != "$(realpath -m "$output")" ]] || { echo "APK de saída deve ser diferente da entrada" >&2; exit 2; }
 tools=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
 aapt="$(dirname "$tools")/aapt"
 old_cert=fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c
