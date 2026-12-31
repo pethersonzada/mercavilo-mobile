@@ -223,6 +223,9 @@ def update(fixture, code, permission=False):
 def main():
     old, candidate, successor, version, code = sys.argv[1:]
     code = int(code)
+    assert code > 7, "Versão de destino deve superar a 0.1.6"
+    for apk in (old, candidate, successor):
+        assert Path(apk).is_file() and Path(apk).stat().st_size > 0, f"APK ausente ou vazio: {apk}"
     assert re.fullmatch(r"\d+\.\d+\.\d+", version), "Homologação exige versão estável"
     major, minor, patch = map(int, version.split("."))
     with tempfile.TemporaryDirectory() as tmp:
