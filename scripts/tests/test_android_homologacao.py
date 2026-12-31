@@ -63,6 +63,15 @@ class TestAndroidHarness(unittest.TestCase):
             self.assertEqual(tab.call_count, 2)
             button.assert_called_once_with("Atualizações")
 
+    def test_installer_accepts_already_completed_update(self):
+        with patch.object(e2e.migration, "version_code", return_value=9), patch.object(e2e, "tap_one") as tap:
+            self.assertTrue(e2e.confirm_installation(9))
+            tap.assert_not_called()
+
+    def test_installer_confirms_pending_update(self):
+        with patch.object(e2e.migration, "version_code", return_value=8), patch.object(e2e, "tap_one", return_value=True):
+            self.assertTrue(e2e.confirm_installation(9))
+
     def test_framework_fails_if_deadline_expires(self):
         with patch.object(e2e.time, "monotonic", side_effect=[0, 0, 5]), patch.object(
             e2e.time, "sleep",

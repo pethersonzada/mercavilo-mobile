@@ -238,6 +238,18 @@ def open_update_settings():
         wait_for("Preferências de atualização", limit=30)
 
 
+def confirm_installation(code, timeout=180):
+    # Android pode concluir a atualização sem apresentar outro botão de confirmação.
+    # O versionCode real é obrigatório em ambos os caminhos.
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if migration.version_code() == code:
+            return True
+        if tap_one({"update", "install", "atualizar", "instalar"}, timeout=5):
+            return True
+    return migration.version_code() == code
+
+
 def update(fixture, code, permission=False):
     smoke = migration.smoke
     open_update_settings()
@@ -249,7 +261,7 @@ def update(fixture, code, permission=False):
         wait_for("Baixar e instalar", scroll=True)
         smoke.tap_button("Baixar e instalar")
     # Apenas a interface do Android confirma a instalação. Não há adb install -r aqui.
-    if not tap_one({"update", "install", "atualizar", "instalar"}, timeout=180):
+    if not confirm_installation(code):
         print("Requisições HTTPS da atualização:", fixture.requests, flush=True)
         print("Interface final:", [(n.get("text"), n.get("content-desc"), n.get("package")) for n in nodes()], flush=True)
         print("Atividade Android:", adb("shell", "dumpsys", "activity", "activities")[-12000:], flush=True)
