@@ -60,7 +60,8 @@ class Fixture:
     def __init__(self, tls, version, apk):
         self.tls = tls
         self.version = version
-        self.apk = Path(apk).resolve()
+        self.apk = Path(apk).resolve(strict=True)
+        assert self.apk.is_file(), "O artefato do teste precisa ser um arquivo"
         self.requests = []
         self.corrupt_checksum = False
 
