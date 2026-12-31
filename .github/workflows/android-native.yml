@@ -233,7 +233,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-boot-timeout: 900
-          script: python3 scripts/android-migracao.py original/mercavilo.apk apk/migracao.apk "$(node -p "require('./app.json').expo.android.versionCode")"
+          script: python3 scripts/android-migracao.py original/mercavilo.apk apk/migracao.apk "$(node -p "require('./app.json').expo.android.versionCode")" apk/proximo-teste.apk
       - name: Homologar o atualizador interno via HTTPS controlado
         uses: reactivecircus/android-emulator-runner@v2
         with:

@@ -262,6 +262,8 @@ def update(fixture, code, permission=False):
         smoke.tap_button("Baixar e instalar")
     # Apenas a interface do Android confirma a instalação. Não há adb install -r aqui.
     if not confirm_installation(code):
+        print(f"versionCode esperado: {code}; instalado: {migration.version_code()}", flush=True)
+        print("Pacote instalado:", adb("shell", "dumpsys", "package", PACKAGE), flush=True)
         print("Requisições HTTPS da atualização:", fixture.requests, flush=True)
         print("Interface final:", [(n.get("text"), n.get("content-desc"), n.get("package")) for n in nodes()], flush=True)
         print("Atividade Android:", adb("shell", "dumpsys", "activity", "activities")[-12000:], flush=True)
