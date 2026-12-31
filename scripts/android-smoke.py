@@ -105,7 +105,8 @@ def main() -> None:
         wait_for("Olá, vamos às compras?", limit=120)
     except AssertionError:
         print("Estado do pacote:", adb("shell", "dumpsys", "package", PACKAGE)[-2500:], flush=True)
-        print("Processos do aplicativo:", adb("shell", "pidof", PACKAGE), flush=True)
+        process = subprocess.run(["adb", "shell", "pidof", PACKAGE], capture_output=True, text=True, check=False)
+        print("Processos do aplicativo:", process.stdout.strip() or "nenhum", flush=True)
         raise
     screenshot("inicio")
     # O painel de infraestrutura pode ficar fora da área visível na tela inicial.
