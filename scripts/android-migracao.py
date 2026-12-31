@@ -120,4 +120,7 @@ if __name__ == "__main__":
     try:
         main()
     finally:
-        screenshot("estado-final-migracao")
+        try:
+            screenshot("estado-final-migracao")
+        except (OSError, subprocess.SubprocessError) as error:
+            print("Captura final indisponível:", error, flush=True)
