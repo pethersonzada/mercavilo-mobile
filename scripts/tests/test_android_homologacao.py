@@ -45,6 +45,16 @@ class TestAndroidHarness(unittest.TestCase):
             e2e.wait_framework_ready()
             self.assertEqual(nodes.call_count, 3)
 
+    def test_update_settings_retries_navigation(self):
+        with patch.object(e2e, "adb"), patch.object(e2e.migration, "version_code", return_value=8), patch.object(
+            e2e.migration.smoke, "tap_tab",
+        ) as tab, patch.object(e2e.migration.smoke, "tap_button") as button, patch.object(
+            e2e, "wait_for", side_effect=[[], AssertionError("aba não abriu"), [], []],
+        ):
+            e2e.open_update_settings()
+            self.assertEqual(tab.call_count, 2)
+            button.assert_called_once_with("Atualizações")
+
     def test_framework_fails_if_deadline_expires(self):
         with patch.object(e2e.time, "monotonic", side_effect=[0, 0, 5]), patch.object(
             e2e.time, "sleep",

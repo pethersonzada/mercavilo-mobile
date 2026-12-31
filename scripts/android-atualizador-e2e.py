@@ -218,11 +218,28 @@ def tap_one(labels, timeout=80):
     return False
 
 
-def update(fixture, code, permission=False):
+def open_update_settings():
     smoke = migration.smoke
-    smoke.tap_tab("Ajustes", "tab-configuracoes")
+    # Reiniciar a partir da tela inicial elimina teclado e foco residual da lista.
+    adb("shell", "am", "force-stop", PACKAGE)
+    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    wait_for("Olá, vamos às compras?", limit=120)
+    for attempt in range(3):
+        smoke.tap_tab("Ajustes", "tab-configuracoes")
+        try:
+            wait_for("Personalize sua experiência no Mercavilo.", limit=15)
+            break
+        except AssertionError:
+            if attempt == 2:
+                raise
     if migration.version_code() > 7:
         smoke.tap_button("Atualizações")
+        wait_for("Preferências de atualização", limit=30)
+
+
+def update(fixture, code, permission=False):
+    smoke = migration.smoke
+    open_update_settings()
     wait_for("Versão " + fixture.version + " disponível.", limit=90, scroll=True)
     smoke.tap_button("Baixar e instalar")
     if permission:
@@ -275,8 +292,7 @@ def main():
                 fixture.apk = Path(successor).resolve()
                 fixture.requests.clear()
                 fixture.corrupt_checksum = True
-                migration.smoke.tap_tab("Ajustes", "tab-configuracoes")
-                migration.smoke.tap_button("Atualizações")
+                open_update_settings()
                 wait_for("Versão " + fixture.version + " disponível.", limit=90, scroll=True)
                 migration.smoke.tap_button("Baixar e instalar")
                 wait_for("Integridade do APK inválida.", limit=180, scroll=True)
