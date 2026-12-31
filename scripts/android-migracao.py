@@ -42,11 +42,26 @@ def add_item(name):
 def assert_checked(name, checked):
     # Itens comprados ficam abaixo da seção "Falta comprar"; no emulador
     # a árvore de acessibilidade contém apenas elementos visíveis.
-    matches = wait_for("Escolher produto para " + name, scroll=True)
-    match = next(
-        (n for n in matches if n.get("content-desc") == name and n.get("checkable") == "true"),
-        None,
-    )
+    # Voltar ao topo antes de procurar evita depender da posição deixada
+    # pela verificação anterior, especialmente após reabrir o aplicativo.
+    size = re.findall(r"(\\d+)x(\\d+)", adb("shell", "wm", "size"))
+    assert size, "Resolução Android indisponível"
+    width, height = map(int, size[-1])
+    for _ in range(5):
+        adb("shell", "input", "swipe", str(width // 2), str(height // 4),
+            str(width // 2), str(height * 3 // 4), "250")
+    match = None
+    for _ in range(12):
+        visible = nodes()
+        match = next(
+            (n for n in visible if n.get("content-desc") == name
+             and n.get("checkable") == "true"),
+            None,
+        )
+        if match is not None:
+            break
+        smoke.scroll_down()
+        time.sleep(0.4)
     assert match is not None and match.get("checked") == str(checked).lower(), (
         f"Marcação perdida: {name}"
     )
