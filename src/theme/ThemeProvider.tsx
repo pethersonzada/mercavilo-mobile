@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useColorScheme } from 'react-native';
 import * as SQLite from 'expo-sqlite';
+import { isPalette, palettes, type Palette } from './palettes';
 
 export const light = {
   background: '#F5F7F3',
@@ -39,11 +40,15 @@ const Context = createContext<{
   isDark: boolean;
   preference: Preference;
   change: (p: Preference) => void;
+  palette: Palette;
+  changePalette: (p: Palette) => void;
 } | null>(null);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const [preference, setPreference] = useState<Preference>('system');
+  const [palette, setPalette] = useState<Palette>('floresta');
   const revision = useRef(0);
+  const paletteRevision = useRef(0);
   const connection = useRef<Promise<SQLite.SQLiteDatabase> | null>(null);
   const writes = useRef<Promise<void>>(Promise.resolve());
   const database = useCallback(() => {
@@ -77,6 +82,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         ) {
           setPreference(row.value);
         }
+        const saved = await db.getFirstAsync<{ value: string }>(
+          "SELECT value FROM settings WHERE key = 'palette'",
+        );
+        if (active && paletteRevision.current === 0 && isPalette(saved?.value)) {
+          setPalette(saved.value);
+        }
       } catch {
         /* Storage unavailable: retain current preference. */
       }
@@ -103,11 +114,43 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     },
     [database],
   );
-  const isDark = preference === 'dark' || (preference === 'system' && system === 'dark');
-  const value = useMemo(
-    () => ({ colors: isDark ? dark : light, isDark, preference, change }),
-    [isDark, preference, change],
+  const changePalette = useCallback(
+    (p: Palette) => {
+      const currentRevision = ++paletteRevision.current;
+      setPalette(p);
+      writes.current = writes.current
+        .then(async () => {
+          if (currentRevision !== paletteRevision.current) return;
+          const db = await database();
+          if (currentRevision !== paletteRevision.current) return;
+          await db.runAsync(
+            'INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)',
+            'palette',
+            p,
+          );
+        })
+        .catch(() => {
+          /* Storage unavailable: retain current preference. */
+        });
+    },
+    [database],
   );
+  const isDark = preference === 'dark' || (preference === 'system' && system === 'dark');
+  const value = useMemo(() => {
+    const accent = palettes[palette];
+    return {
+      colors: {
+        ...(isDark ? dark : light),
+        primary: isDark ? accent.dark : accent.light,
+        primarySoft: isDark ? accent.darkSoft : accent.lightSoft,
+      },
+      isDark,
+      preference,
+      change,
+      palette,
+      changePalette,
+    };
+  }, [isDark, preference, change, palette, changePalette]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useTheme() {
