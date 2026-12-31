@@ -2,6 +2,7 @@
 """Homologa troca de certificados e migração SQLite usando o APK público original."""
 import importlib.util
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -51,7 +52,13 @@ def version_code():
 
 def install(path, code, replace=False):
     args = ["install"] + (["-r"] if replace else []) + [path]
-    assert "Success" in adb(*args, timeout=180)
+    try:
+        result = adb(*args, timeout=180)
+    except subprocess.CalledProcessError as error:
+        print("Falha na instalação Android:", error.stdout, error.stderr, flush=True)
+        print("Versão instalada:", adb("shell", "dumpsys", "package", PACKAGE)[-2500:], flush=True)
+        raise
+    assert "Success" in result, f"Instalação não confirmada: {result}"
     assert version_code() == code
     open_lists()
 

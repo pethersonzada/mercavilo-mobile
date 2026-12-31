@@ -101,7 +101,12 @@ def main() -> None:
     adb("install", "-r", "apk/app-release.apk", timeout=150)
     adb("shell", "am", "force-stop", PACKAGE)
     adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
-    wait_for("Olá, vamos às compras?", limit=120)
+    try:
+        wait_for("Olá, vamos às compras?", limit=120)
+    except AssertionError:
+        print("Estado do pacote:", adb("shell", "dumpsys", "package", PACKAGE)[-2500:], flush=True)
+        print("Processos do aplicativo:", adb("shell", "pidof", PACKAGE), flush=True)
+        raise
     screenshot("inicio")
     # O painel de infraestrutura pode ficar fora da área visível na tela inicial.
     # Aguarde a tela de Ajustes e procure o painel mesmo abaixo da área visível.
